@@ -126,7 +126,7 @@ CREATE TABLE IF NOT EXISTS versao_simplificada (
     CONSTRAINT uq_versao_documento UNIQUE (id_documento),
 
     CONSTRAINT fk_versao_documento
-        FOREIGN KEY (id_documento)
+        FOREIGN KEY (id_documento)s
         REFERENCES documento (id_documento)
         ON UPDATE CASCADE
         ON DELETE CASCADE
@@ -138,7 +138,6 @@ CREATE TABLE IF NOT EXISTS termo_glossario (
     id_documento BIGINT UNSIGNED NOT NULL,
     palavra VARCHAR(120) NOT NULL,
     significado TEXT NOT NULL,
-    sinonimo VARCHAR(255) NULL,
     exemplo TEXT NOT NULL,
     imagem_url VARCHAR(500) NULL,
 
@@ -154,6 +153,30 @@ CREATE TABLE IF NOT EXISTS termo_glossario (
 ) ENGINE = InnoDB;
 
 
+
+-- ============================================================
+-- 8. SINONIMO_TERMO
+-- Cada sinônimo ocupa um registro próprio e referencia
+-- o termo correspondente. A combinação termo + sinônimo
+-- não pode ser duplicada.
+-- ============================================================
+CREATE TABLE IF NOT EXISTS sinonimo_termo (
+    id_sinonimo BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    id_termo BIGINT UNSIGNED NOT NULL,
+    sinonimo VARCHAR(255) NOT NULL,
+
+    CONSTRAINT pk_sinonimo_termo PRIMARY KEY (id_sinonimo),
+    CONSTRAINT uq_sinonimo_por_termo UNIQUE (id_termo, sinonimo),
+
+    INDEX idx_sinonimo_termo (id_termo),
+
+    CONSTRAINT fk_sinonimo_termo
+        FOREIGN KEY (id_termo)
+        REFERENCES termo_glossario (id_termo)
+        ON UPDATE CASCADE
+        ON DELETE CASCADE
+) ENGINE = InnoDB;
+
 SHOW TABLES;
 
 DESCRIBE usuario;
@@ -163,6 +186,7 @@ DESCRIBE sessao_leitura;
 DESCRIBE solicitacao_simplificacao;
 DESCRIBE versao_simplificada;
 DESCRIBE termo_glossario;
+DESCRIBE sinonimo_termo;
 
 
 SELECT

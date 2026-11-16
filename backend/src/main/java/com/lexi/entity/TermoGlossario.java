@@ -1,41 +1,19 @@
 package com.lexi.entity;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.FetchType;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToOne;
-import jakarta.persistence.Table;
-
-@Entity
-@Table(name = "termo_glossario")
 public class TermoGlossario {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "id_termo")
     private Long idTermo;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "id_documento", nullable = false)
     private Documento documento;
 
-    @Column(name = "palavra", nullable = false, length = 120)
     private String palavra;
 
-    @Column(name = "significado", nullable = false, columnDefinition = "TEXT")
     private String significado;
 
-    @Column(name = "sinonimo", length = 255)
     private String sinonimo;
 
-    @Column(name = "exemplo", nullable = false, columnDefinition = "TEXT")
     private String exemplo;
 
-    @Column(name = "imagem_url", length = 500)
     private String imagemUrl;
 
     public TermoGlossario() {

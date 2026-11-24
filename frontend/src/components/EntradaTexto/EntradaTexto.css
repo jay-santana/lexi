@@ -1,0 +1,92 @@
+.entrada-texto,
+.leitor-texto {
+  width: min(100%, 52rem);
+  margin-block: 1.5rem;
+}
+
+.entrada-texto form {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.entrada-texto input,
+.entrada-texto textarea {
+  width: 100%;
+  padding: 0.875rem;
+  border: 1px solid #666;
+  border-radius: 0.375rem;
+  line-height: 1.6;
+}
+
+.entrada-texto textarea {
+  min-height: 14rem;
+  resize: vertical;
+}
+
+.entrada-texto button {
+  justify-self: start;
+  padding: 0.75rem 1.25rem;
+  border: 0;
+  border-radius: 0.375rem;
+  color: white;
+  background: #243b63;
+  cursor: pointer;
+}
+
+.entrada-texto button:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.entrada-texto input:focus-visible,
+.entrada-texto textarea:focus-visible,
+.entrada-texto button:focus-visible {
+  outline: 3px solid #b75b00;
+  outline-offset: 3px;
+}
+
+.entrada-texto-contador {
+  font-size: 0.9rem;
+  color: #444;
+}
+
+.entrada-texto [role="alert"] {
+  color: #a51d1d;
+}
+
+.biblioteca-pagina,
+.leitor-pagina {
+  max-width: 60rem;
+  margin-inline: auto;
+  padding: clamp(1rem, 4vw, 2.5rem);
+}
+
+.leitor-conteudo {
+  margin-top: 1rem;
+  line-height: 1.8;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  tab-size: 4;
+}
+
+.biblioteca-pagina a,
+.leitor-pagina a {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.biblioteca-salvos {
+  margin-block: 1.5rem;
+}
+
+.biblioteca-salvos li {
+  margin-block: 1rem;
+  overflow-wrap: anywhere;
+}
+
+.biblioteca-salvos small {
+  display: block;
+  color: #444;
+  margin-top: 0.25rem;
+}

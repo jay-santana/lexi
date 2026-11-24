@@ -2,50 +2,20 @@ package com.lexi.entity;
 
 import java.time.LocalDateTime;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
-import jakarta.persistence.FetchType;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToOne;
-import jakarta.persistence.PrePersist;
-import jakarta.persistence.Table;
-
-@Entity
-@Table(name = "solicitacao_simplificacao")
 public class SolicitacaoSimplificacao {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "id_solicitacao")
     private Long idSolicitacao;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "id_sessao", nullable = false)
     private SessaoLeitura sessaoLeitura;
 
-    @Column(name = "data_solicitacao", nullable = false, updatable = false)
     private LocalDateTime dataSolicitacao;
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "status_solicitacao", nullable = false)
     private StatusSolicitacao statusSolicitacao = StatusSolicitacao.PENDENTE;
 
     public enum StatusSolicitacao {
         PENDENTE,
         CONCLUIDA,
         ERRO
-    }
-
-    @PrePersist
-    protected void prePersist() {
-        if (dataSolicitacao == null) {
-            dataSolicitacao = LocalDateTime.now();
-        }
     }
 
     public SolicitacaoSimplificacao() {

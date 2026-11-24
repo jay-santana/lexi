@@ -2,49 +2,17 @@ package com.lexi.entity;
 
 import java.time.LocalDateTime;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.FetchType;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.OneToOne;
-import jakarta.persistence.PrePersist;
-import jakarta.persistence.Table;
-
-@Entity
-@Table(name = "versao_simplificada")
 public class VersaoSimplificada {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "id_versao")
     private Long idVersao;
 
-    @OneToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "id_documento", nullable = false, unique = true)
     private Documento documento;
 
-    @Column(
-        name = "conteudo_simplificado",
-        nullable = false,
-        columnDefinition = "LONGTEXT"
-    )
     private String conteudoSimplificado;
 
-    @Column(name = "data_geracao", nullable = false, updatable = false)
     private LocalDateTime dataGeracao;
 
-    @Column(name = "data_atualizacao", nullable = false, insertable = false, updatable = false)
     private LocalDateTime dataAtualizacao;
-
-    @PrePersist
-    protected void prePersist() {
-        if (dataGeracao == null) {
-            dataGeracao = LocalDateTime.now();
-        }
-    }
 
     public VersaoSimplificada() {
     }

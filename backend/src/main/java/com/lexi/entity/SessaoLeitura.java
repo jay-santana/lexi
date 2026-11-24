@@ -2,64 +2,32 @@ package com.lexi.entity;
 
 import java.time.LocalDateTime;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
-import jakarta.persistence.FetchType;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToOne;
-import jakarta.persistence.PrePersist;
-import jakarta.persistence.Table;
-
-@Entity
-@Table(name = "sessao_leitura")
 public class SessaoLeitura {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "id_sessao")
     private Long idSessao;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "id_documento")
     private Documento documento;
 
-    @Column(name = "inicio_sessao", nullable = false, updatable = false)
     private LocalDateTime inicioSessao;
 
-    @Column(name = "fim_sessao")
     private LocalDateTime fimSessao;
 
-    @Column(name = "duracao_segundos", nullable = false)
     private Integer duracaoSegundos = 0;
 
-    @Column(name = "posicao_caractere")
     private Long posicaoCaractere;
 
-    @Column(name = "leitura_concluida", nullable = false)
     private Boolean leituraConcluida = false;
 
-    @Column(name = "utilizou_tts", nullable = false)
     private Boolean utilizouTts = false;
 
-    @Column(name = "utilizou_mascara_foco", nullable = false)
     private Boolean utilizouMascaraFoco = false;
 
-    @Column(name = "utilizou_destaque_palavras", nullable = false)
     private Boolean utilizouDestaquePalavras = false;
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "tipo_dispositivo")
     private TipoDispositivo tipoDispositivo;
 
-    @Column(name = "sistema_operacional", length = 80)
     private String sistemaOperacional;
 
-    @Column(name = "navegador", length = 80)
     private String navegador;
 
     public enum TipoDispositivo {
@@ -67,13 +35,6 @@ public class SessaoLeitura {
         TABLET,
         CELULAR,
         OUTRO
-    }
-
-    @PrePersist
-    protected void prePersist() {
-        if (inicioSessao == null) {
-            inicioSessao = LocalDateTime.now();
-        }
     }
 
     public SessaoLeitura() {

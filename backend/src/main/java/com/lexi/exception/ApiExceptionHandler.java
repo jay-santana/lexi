@@ -30,6 +30,13 @@ public class ApiExceptionHandler {
         return problema;
     }
 
+    @ExceptionHandler(AutenticacaoException.class)
+    public ProblemDetail tratarAutenticacao(AutenticacaoException exception) {
+        ProblemDetail problema = ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, exception.getMessage());
+        problema.setTitle("Não autenticado");
+        return problema;
+    }
+
     @ExceptionHandler(EmailJaCadastradoException.class)
     public ProblemDetail tratarEmailDuplicado(EmailJaCadastradoException exception) {
         ProblemDetail problema = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, exception.getMessage());

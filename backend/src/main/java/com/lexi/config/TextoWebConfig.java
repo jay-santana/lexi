@@ -21,5 +21,10 @@ public class TextoWebConfig implements WebMvcConfigurer {
             .allowedOrigins(origens)
             .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")
             .allowedHeaders("Content-Type", "Authorization");
+        registry.addMapping("/api/auth/**")
+            .allowedOrigins(origens)
+            .allowedMethods("GET", "POST")
+            .allowedHeaders("Content-Type")
+            .allowCredentials(true);
     }
 }

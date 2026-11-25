@@ -22,3 +22,30 @@
 # virtual machine crash logs, see http://www.java.com/en/download/help/error_hotspot.xml
 hs_err_pid*
 replay_pid*
+
+# Java / Maven
+backend/target/
+*.class
+
+# Front-end / Node
+frontend/node_modules/
+frontend/dist/
+
+# Variáveis de ambiente
+.env
+.env.*
+!.env.example
+!frontend/.env.example
+
+# VS Code
+.vscode/
+
+# Sistema operacional
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Arquivos temporários
+*.tmp

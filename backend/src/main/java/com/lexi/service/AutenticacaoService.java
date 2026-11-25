@@ -4,7 +4,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import com.lexi.dto.LoginRequest;
 import com.lexi.dto.UsuarioResponse;
-import com.lexi.entity.Usuario;
+import com.lexi.model.Usuario;
 import com.lexi.exception.AutenticacaoException;
 import com.lexi.repository.UsuarioRepository;
 

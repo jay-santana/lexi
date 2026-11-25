@@ -5,7 +5,7 @@ import org.springframework.stereotype.Service;
 
 import com.lexi.dto.CadastroUsuarioRequest;
 import com.lexi.dto.UsuarioResponse;
-import com.lexi.entity.Usuario;
+import com.lexi.model.Usuario;
 import com.lexi.exception.EmailJaCadastradoException;
 import com.lexi.repository.UsuarioRepository;
 

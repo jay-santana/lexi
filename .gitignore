@@ -26,6 +26,9 @@ frontend/dist/
 .env.*
 !.env.example
 
+# Configurações locais do backend
+backend/src/main/resources/application-local.properties
+
 # Editores
 .vscode/
 .idea/
@@ -33,3 +36,6 @@ frontend/dist/
 # Sistema operacional
 .DS_Store
 Thumbs.db
+
+# Backups do banco de dados
+database/backups/

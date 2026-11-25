@@ -1,3 +1,4 @@
+
 package com.lexi.repository;
 
 import java.sql.Connection;
@@ -25,11 +26,13 @@ public class TextoRepository {
         this.dataSource = dataSource;
     }
 
-    public TextoLivreResponse salvar(String titulo, String texto) throws SQLException {
+    public TextoLivreResponse salvar(
+            long idUsuario, String titulo, String texto) throws SQLException {
+
         try (Connection connection = dataSource.getConnection()) {
             connection.setAutoCommit(false);
+
             try {
-                // A categoria e o documento são gravados na mesma transação.
                 try (PreparedStatement statement = connection.prepareStatement("""
                         INSERT INTO categoria (nome, descricao)
                         VALUES (?, ?)
@@ -39,78 +42,151 @@ public class TextoRepository {
                     statement.setString(2, "Textos digitados ou colados na Biblioteca");
                     statement.executeUpdate();
                 }
-                long categoria;
+
+                long idCategoria;
+
                 try (PreparedStatement statement = connection.prepareStatement(
                         "SELECT id_categoria FROM categoria WHERE nome = ?")) {
+
                     statement.setString(1, "Textos livres");
+
                     try (ResultSet result = statement.executeQuery()) {
-                        if (!result.next()) throw new SQLException("Categoria não encontrada.");
-                        categoria = result.getLong("id_categoria");
+                        if (!result.next()) {
+                            throw new SQLException("Categoria não encontrada.");
+                        }
+
+                        idCategoria = result.getLong("id_categoria");
                     }
                 }
-                long id;
+
+                long idDocumento;
+
                 try (PreparedStatement statement = connection.prepareStatement("""
                         INSERT INTO documento
-                            (id_categoria, titulo, conteudo_textual, formato_original)
-                        VALUES (?, ?, ?, 'DIGITADO')
+                            (id_usuario, id_categoria, titulo,
+                             conteudo_textual, formato_original)
+                        VALUES (?, ?, ?, ?, 'DIGITADO')
                         """, Statement.RETURN_GENERATED_KEYS)) {
-                    statement.setLong(1, categoria);
-                    statement.setString(2, titulo);
-                    statement.setString(3, texto);
+
+                    statement.setLong(1, idUsuario);
+                    statement.setLong(2, idCategoria);
+                    statement.setString(3, titulo);
+                    statement.setString(4, texto);
+
                     statement.executeUpdate();
+
                     try (ResultSet keys = statement.getGeneratedKeys()) {
-                        if (!keys.next()) throw new SQLException("ID do documento não retornado.");
-                        id = keys.getLong(1);
+                        if (!keys.next()) {
+                            throw new SQLException("ID do documento não retornado.");
+                        }
+
+                        idDocumento = keys.getLong(1);
                     }
                 }
-                TextoLivreResponse documento = buscar(connection, id)
-                        .orElseThrow(() -> new SQLException("Documento não encontrado após gravação."));
+
+                TextoLivreResponse documento = buscarPorUsuario(
+                        connection, idUsuario, idDocumento)
+                        .orElseThrow(() ->
+                                new SQLException("Documento não encontrado após gravação."));
+
                 connection.commit();
                 return documento;
+
             } catch (SQLException exception) {
                 try {
                     connection.rollback();
                 } catch (SQLException rollbackException) {
                     exception.addSuppressed(rollbackException);
                 }
+
                 throw exception;
             }
         }
     }
 
-    public List<TextoResumoResponse> listar() throws SQLException {
+    // Consulta geral: retorna todos os documentos do repositório.
+    public List<TextoResumoResponse> listarTodos() throws SQLException {
+        return listar("SELECT id_documento, titulo, data_adicao FROM documento "
+                + "ORDER BY data_adicao DESC, id_documento DESC");
+    }
+
+    // Consulta da Biblioteca: retorna somente documentos do usuário.
+    public List<TextoResumoResponse> listarPorUsuario(long idUsuario)
+            throws SQLException {
+
         List<TextoResumoResponse> textos = new ArrayList<>();
+
         try (Connection connection = dataSource.getConnection();
                 PreparedStatement statement = connection.prepareStatement("""
-                        SELECT id_documento, titulo, data_adicao FROM documento
-                        WHERE id_usuario IS NULL AND formato_original = 'DIGITADO'
+                        SELECT id_documento, titulo, data_adicao
+                        FROM documento
+                        WHERE id_usuario = ?
                         ORDER BY data_adicao DESC, id_documento DESC
-                        """);
-                ResultSet result = statement.executeQuery()) {
-            while (result.next()) {
-                textos.add(new TextoResumoResponse(result.getLong("id_documento"),
-                        result.getString("titulo"), result.getTimestamp("data_adicao").toLocalDateTime()));
+                        """)) {
+
+            statement.setLong(1, idUsuario);
+
+            try (ResultSet result = statement.executeQuery()) {
+                while (result.next()) {
+                    textos.add(new TextoResumoResponse(
+                            result.getLong("id_documento"),
+                            result.getString("titulo"),
+                            result.getTimestamp("data_adicao").toLocalDateTime()));
+                }
             }
         }
+
         return textos;
     }
 
-    public Optional<TextoLivreResponse> buscar(long id) throws SQLException {
+    private List<TextoResumoResponse> listar(String sql) throws SQLException {
+        List<TextoResumoResponse> textos = new ArrayList<>();
+
+        try (Connection connection = dataSource.getConnection();
+                PreparedStatement statement = connection.prepareStatement(sql);
+                ResultSet result = statement.executeQuery()) {
+
+            while (result.next()) {
+                textos.add(new TextoResumoResponse(
+                        result.getLong("id_documento"),
+                        result.getString("titulo"),
+                        result.getTimestamp("data_adicao").toLocalDateTime()));
+            }
+        }
+
+        return textos;
+    }
+
+    public Optional<TextoLivreResponse> buscarPorUsuario(
+            long idUsuario, long idDocumento) throws SQLException {
+
         try (Connection connection = dataSource.getConnection()) {
-            return buscar(connection, id);
+            return buscarPorUsuario(connection, idUsuario, idDocumento);
         }
     }
 
-    private Optional<TextoLivreResponse> buscar(Connection connection, long id) throws SQLException {
+    private Optional<TextoLivreResponse> buscarPorUsuario(
+            Connection connection, long idUsuario, long idDocumento)
+            throws SQLException {
+
         try (PreparedStatement statement = connection.prepareStatement("""
-                SELECT id_documento, titulo, conteudo_textual, data_adicao FROM documento
-                WHERE id_documento = ? AND id_usuario IS NULL AND formato_original = 'DIGITADO'
+                SELECT id_documento, titulo, conteudo_textual, data_adicao
+                FROM documento
+                WHERE id_documento = ? AND id_usuario = ?
                 """)) {
-            statement.setLong(1, id);
+
+            statement.setLong(1, idDocumento);
+            statement.setLong(2, idUsuario);
+
             try (ResultSet result = statement.executeQuery()) {
-                if (!result.next()) return Optional.empty();
-                return Optional.of(new TextoLivreResponse(result.getLong("id_documento"),
-                        result.getString("titulo"), result.getString("conteudo_textual"),
+                if (!result.next()) {
+                    return Optional.empty();
+                }
+
+                return Optional.of(new TextoLivreResponse(
+                        result.getLong("id_documento"),
+                        result.getString("titulo"),
+                        result.getString("conteudo_textual"),
                         result.getTimestamp("data_adicao").toLocalDateTime()));
             }
         }

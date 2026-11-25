@@ -1,4 +1,4 @@
-package com.lexi.entity;
+package com.lexi.model;
 
 public class TermoGlossario {
 
@@ -9,8 +9,6 @@ public class TermoGlossario {
     private String palavra;
 
     private String significado;
-
-    private String sinonimo;
 
     private String exemplo;
 
@@ -49,14 +47,6 @@ public class TermoGlossario {
 
     public void setSignificado(String significado) {
         this.significado = significado;
-    }
-
-    public String getSinonimo() {
-        return sinonimo;
-    }
-
-    public void setSinonimo(String sinonimo) {
-        this.sinonimo = sinonimo;
     }
 
     public String getExemplo() {

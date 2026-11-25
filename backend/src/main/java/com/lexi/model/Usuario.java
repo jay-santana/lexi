@@ -1,5 +1,5 @@
 
-package com.lexi.entity;
+package com.lexi.model;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;

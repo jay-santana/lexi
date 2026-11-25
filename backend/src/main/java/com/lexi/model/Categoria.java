@@ -1,5 +1,5 @@
 
-package com.lexi.entity;
+package com.lexi.model;
 
 public class Categoria {
 

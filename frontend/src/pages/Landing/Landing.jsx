@@ -9,6 +9,8 @@ function Landing() {
         Uma experiência de leitura mais acessível e personalizada.
       </p>
 
+      <p><Link to="/login">Testar login</Link></p>
+
       <Link to="/biblioteca">
         Acessar biblioteca
       </Link>

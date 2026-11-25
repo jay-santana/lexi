@@ -26,6 +26,13 @@ public class ApiExceptionHandler {
         return problema;
     }
 
+    @ExceptionHandler(AutenticacaoException.class)
+    public ProblemDetail tratarAutenticacao(AutenticacaoException exception) {
+        ProblemDetail problema = ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, exception.getMessage());
+        problema.setTitle("Não autenticado");
+        return problema;
+    }
+
     @ExceptionHandler(EmailJaCadastradoException.class)
     public ProblemDetail tratarEmailDuplicado(EmailJaCadastradoException exception) {
         ProblemDetail problema = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, exception.getMessage());
@@ -44,7 +51,7 @@ public class ApiExceptionHandler {
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ProblemDetail tratarCorpoInvalido() {
         ProblemDetail problema = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST,
-                "Envie um objeto JSON com nome, email e senha.");
+                "Envie um objeto JSON válido.");
         problema.setTitle("Requisição inválida");
         return problema;
     }

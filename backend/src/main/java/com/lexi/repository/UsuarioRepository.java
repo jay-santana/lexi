@@ -46,6 +46,32 @@ public class UsuarioRepository {
         }
     }
 
+    public java.util.Optional<Usuario> buscarPorEmail(String email) {
+        String sql = "SELECT id_usuario FROM usuario WHERE LOWER(email) = LOWER(?) LIMIT 1";
+        try (Connection conexao = dataSource.getConnection();
+                PreparedStatement comando = conexao.prepareStatement(sql)) {
+            comando.setString(1, email);
+            try (ResultSet resultado = comando.executeQuery()) {
+                return resultado.next() ? java.util.Optional.of(buscarPorId(conexao, resultado.getLong(1)))
+                        : java.util.Optional.empty();
+            }
+        } catch (SQLException exception) {
+            throw new AcessoDadosException(exception);
+        }
+    }
+
+    public java.util.Optional<Usuario> buscarPorId(long id) {
+        try (Connection conexao = dataSource.getConnection();
+                PreparedStatement comando = conexao.prepareStatement("SELECT 1 FROM usuario WHERE id_usuario = ?")) {
+            comando.setLong(1, id);
+            try (ResultSet resultado = comando.executeQuery()) {
+                return resultado.next() ? java.util.Optional.of(buscarPorId(conexao, id)) : java.util.Optional.empty();
+            }
+        } catch (SQLException exception) {
+            throw new AcessoDadosException(exception);
+        }
+    }
+
     public Usuario salvar(Usuario usuario) {
         try (Connection conexao = dataSource.getConnection()) {
             conexao.setAutoCommit(false);

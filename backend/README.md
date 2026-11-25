@@ -127,8 +127,7 @@ A configuração de execução continua usando MySQL e depende da execução pr�
 script oficial do grupo. Os testes H2 não substituem a conferência manual com o
 MySQL da equipe.
 
-Esta entrega cobre o cadastro no backend. Login, sessões/tokens, alteração de
-preferências e frontend são tarefas separadas.
+A alteração de preferências e o frontend são tarefas separadas.
 
 ## Requisitos da disciplina para próximas tarefas
 
@@ -137,3 +136,19 @@ Em branches próprias, o grupo ainda precisa concluir uma funcionalidade com
 criação, consulta, alteração e exclusão, além do formulário de consulta usando
 uma das instruções SQL definidas na disciplina de Banco de Dados. Esta branch
 permanece limitada ao cadastro de usuários no backend.
+
+
+
+## Testar o login pela tela
+
+1. Inicie o MySQL e crie o banco usando `../database/lexi_create_tables.sql`, caso ainda não exista.
+2. Configure `DB_USERNAME` e `DB_PASSWORD` no ambiente e inicie o backend como explicado acima.
+3. Na pasta `frontend`, execute `npm install` e depois `npm run dev`.
+4. Acesse `http://localhost:5173/login` e informe o e-mail e a senha de um usuário cadastrado.
+
+O login consulta o usuário no MySQL e compara a senha com o hash salvo no banco.
+Após autenticar, o servidor mantém uma sessão em memória por até 30 minutos de
+inatividade. A tela permite encerrar a sessão. A sessão não sobrevive a reinícios
+do servidor. A autenticação não protege automaticamente os demais endpoints.
+O frontend envia o cookie usando `withCredentials`. Em produção, use HTTPS e
+configure `SESSION_COOKIE_SECURE=true`.

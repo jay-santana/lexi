@@ -1,4 +1,4 @@
-package com.lexi.entity;
+package com.lexi.model;
 
 import java.time.LocalDateTime;
 

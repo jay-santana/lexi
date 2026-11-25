@@ -1,3 +1,4 @@
+
 package com.lexi.repository;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -15,80 +16,168 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 class TextoRepositoryTests {
+
+    private static final long USUARIO_1 = 1L;
+    private static final long USUARIO_2 = 2L;
+
     private JdbcDataSource dataSource;
     private TextoRepository repository;
 
     @BeforeEach
     void criarBancoComScriptDoProjeto() throws Exception {
         dataSource = new JdbcDataSource();
-        dataSource.setURL("jdbc:h2:mem:" + UUID.randomUUID() + ";MODE=MySQL;DB_CLOSE_DELAY=-1");
-        // Usa o DDL oficial, sem os comandos administrativos específicos do MySQL.
-        String ddl = Files.readString(Path.of("../database/lexi_create_tables.sql"));
-        ddl = ddl.substring(ddl.indexOf("CREATE TABLE"), ddl.indexOf("SHOW TABLES;"));
+        dataSource.setURL(
+                "jdbc:h2:mem:" + UUID.randomUUID()
+                + ";MODE=MySQL;DB_CLOSE_DELAY=-1");
+
+        String ddl = Files.readString(
+                Path.of("../database/schema/schema.sql"));
+
+        ddl = ddl.substring(ddl.indexOf("CREATE TABLE"));
+
         try (Connection connection = dataSource.getConnection()) {
             RunScript.execute(connection, new StringReader(ddl));
         }
+
+        criarUsuariosDeTeste();
         repository = new TextoRepository(dataSource);
     }
 
+    private void criarUsuariosDeTeste() throws SQLException {
+        try (var connection = dataSource.getConnection();
+                var statement = connection.createStatement()) {
+
+            statement.execute("""
+                    INSERT INTO usuario (id_usuario, nome)
+                    VALUES (1, 'Usuário 1'), (2, 'Usuário 2')
+                    """);
+        }
+    }
+
     @Test
-    void devePersistirTextoIntegralEAbrirPorOutroRepositorio() throws Exception {
-        String original = "  Ação, café e leitura 🔐\n\n  <script>texto literal</script>  ";
-        var salvo = repository.salvar("Meu título", original);
-        var reaberto = new TextoRepository(dataSource).buscar(salvo.id()).orElseThrow();
+    void devePersistirTextoIntegralEAbrirPorOutroRepositorio()
+            throws Exception {
+
+        String original =
+                "  Ação, café e leitura 🔐\n\n  <script>texto literal</script>  ";
+
+        var salvo = repository.salvar(
+                USUARIO_1, "Meu título", original);
+
+        var reaberto = new TextoRepository(dataSource)
+                .buscarPorUsuario(USUARIO_1, salvo.id())
+                .orElseThrow();
+
         assertEquals(original, reaberto.texto());
         assertEquals("Meu título", reaberto.titulo());
         assertNotNull(reaberto.dataAdicao());
-        assertEquals(salvo.id(), repository.listar().getFirst().id());
+
+        assertEquals(
+                salvo.id(),
+                repository.listarPorUsuario(USUARIO_1).getFirst().id());
     }
 
     @Test
-    void deveGuardarConteudoNoLimiteESqlComoTexto() throws Exception {
+    void deveGuardarConteudoNoLimiteESqlComoTexto()
+            throws Exception {
+
         String inicio = "'); DROP TABLE documento; --";
-        String original = inicio + "a".repeat(50_000 - inicio.length());
-        var salvo = repository.salvar("Título ' de teste", original);
-        assertEquals(original, repository.buscar(salvo.id()).orElseThrow().texto());
-        assertEquals(1, repository.listar().size());
+        String original = inicio
+                + "a".repeat(50_000 - inicio.length());
+
+        var salvo = repository.salvar(
+                USUARIO_1, "Título ' de teste", original);
+
+        assertEquals(
+                original,
+                repository.buscarPorUsuario(USUARIO_1, salvo.id())
+                        .orElseThrow().texto());
+
+        assertEquals(1, repository.listarPorUsuario(USUARIO_1).size());
     }
 
     @Test
-    void deveReutilizarCategoriaEListarMaisRecentesPrimeiro() throws Exception {
-        var primeiro = repository.salvar("Primeiro", "Um");
-        var segundo = repository.salvar("Segundo", "Dois");
-        assertEquals(segundo.id(), repository.listar().get(0).id());
-        assertEquals(primeiro.id(), repository.listar().get(1).id());
+    void deveReutilizarCategoriaEListarMaisRecentesPrimeiro()
+            throws Exception {
+
+        var primeiro = repository.salvar(
+                USUARIO_1, "Primeiro", "Um");
+
+        var segundo = repository.salvar(
+                USUARIO_1, "Segundo", "Dois");
+
+        assertEquals(
+                segundo.id(),
+                repository.listarPorUsuario(USUARIO_1).get(0).id());
+
+        assertEquals(
+                primeiro.id(),
+                repository.listarPorUsuario(USUARIO_1).get(1).id());
+
         assertEquals(1, contar("categoria"));
     }
 
     @Test
-    void deveDesfazerCategoriaSeDocumentoNaoForGravado() throws Exception {
-        try (var connection = dataSource.getConnection(); var statement = connection.createStatement()) {
-            statement.execute("ALTER TABLE documento ADD CONSTRAINT rejeitar_titulo CHECK (titulo <> 'Falha')");
+    void deveDesfazerCategoriaSeDocumentoNaoForGravado()
+            throws Exception {
+
+        try (var connection = dataSource.getConnection();
+                var statement = connection.createStatement()) {
+
+            statement.execute("""
+                    ALTER TABLE documento
+                    ADD CONSTRAINT rejeitar_titulo
+                    CHECK (titulo <> 'Falha')
+                    """);
         }
-        assertThrows(SQLException.class, () -> repository.salvar("Falha", "Conteúdo"));
+
+        assertThrows(SQLException.class,
+                () -> repository.salvar(
+                        USUARIO_1, "Falha", "Conteúdo"));
+
         assertEquals(0, contar("categoria"));
         assertEquals(0, contar("documento"));
     }
 
     @Test
-    void naoDeveExporDocumentosAssociadosAContaOuArquivos() throws Exception {
-        var usuario = repository.salvar("Privado", "Conteúdo de conta");
-        var arquivo = repository.salvar("Arquivo", "PDF");
-        try (var connection = dataSource.getConnection(); var statement = connection.createStatement()) {
-            statement.execute("INSERT INTO usuario (id_usuario, nome) VALUES (100, 'Teste')");
-            statement.execute("UPDATE documento SET id_usuario = 100 WHERE id_documento = " + usuario.id());
-            statement.execute("UPDATE documento SET formato_original = 'PDF' WHERE id_documento = " + arquivo.id());
-        }
-        assertTrue(repository.listar().isEmpty());
-        assertTrue(repository.buscar(usuario.id()).isEmpty());
-        assertTrue(repository.buscar(arquivo.id()).isEmpty());
-        assertTrue(repository.buscar(999).isEmpty());
+    void deveSepararDocumentosDeCadaUsuario()
+            throws Exception {
+
+        var documentoUsuario1 = repository.salvar(
+                USUARIO_1, "Privado", "Conteúdo do usuário 1");
+
+        var documentoUsuario2 = repository.salvar(
+                USUARIO_2, "Outro texto", "Conteúdo do usuário 2");
+
+        assertEquals(1, repository.listarPorUsuario(USUARIO_1).size());
+        assertEquals(1, repository.listarPorUsuario(USUARIO_2).size());
+
+        assertEquals(
+                documentoUsuario1.id(),
+                repository.listarPorUsuario(USUARIO_1).getFirst().id());
+
+        assertEquals(
+                documentoUsuario2.id(),
+                repository.listarPorUsuario(USUARIO_2).getFirst().id());
+
+        assertTrue(repository.buscarPorUsuario(
+                USUARIO_2, documentoUsuario1.id()).isEmpty());
+
+        assertTrue(repository.buscarPorUsuario(
+                USUARIO_1, documentoUsuario2.id()).isEmpty());
+
+        assertTrue(repository.buscarPorUsuario(
+                USUARIO_1, 999L).isEmpty());
+
+        assertEquals(2, repository.listarTodos().size());
     }
 
     private int contar(String tabela) throws SQLException {
         try (var connection = dataSource.getConnection();
                 var statement = connection.createStatement();
-                var result = statement.executeQuery("SELECT COUNT(*) FROM " + tabela)) {
+                var result = statement.executeQuery(
+                        "SELECT COUNT(*) FROM " + tabela)) {
+
             result.next();
             return result.getInt(1);
         }

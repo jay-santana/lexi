@@ -17,9 +17,9 @@ public class TextoWebConfig implements WebMvcConfigurer {
 
     @Override
     public void addCorsMappings(CorsRegistry registry) {
-        registry.addMapping("/api/textos/**")
-                .allowedOrigins(origens)
-                .allowedMethods("GET", "POST")
-                .allowedHeaders("Content-Type");
+        registry.addMapping("/api/**")
+            .allowedOrigins(origens)
+            .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")
+            .allowedHeaders("Content-Type", "Authorization");
     }
 }

@@ -19,8 +19,12 @@ public class ApiExceptionHandler {
         exception.getBindingResult().getFieldErrors()
                 .forEach(erro -> erros.putIfAbsent(erro.getField(), erro.getDefaultMessage()));
 
-        ProblemDetail problema = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST,
-                "Verifique os campos informados.");
+        String detalhe = erros.size() == 1
+            ? erros.values().iterator().next()
+            : "Verifique os campos informados.";
+
+        ProblemDetail problema = ProblemDetail.forStatusAndDetail(
+            HttpStatus.BAD_REQUEST, detalhe);
         problema.setTitle("Dados inválidos");
         problema.setProperty("erros", erros);
         return problema;
@@ -43,8 +47,9 @@ public class ApiExceptionHandler {
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ProblemDetail tratarCorpoInvalido() {
-        ProblemDetail problema = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST,
-                "Envie um objeto JSON com nome, email e senha.");
+        ProblemDetail problema = ProblemDetail.forStatusAndDetail(
+                HttpStatus.BAD_REQUEST,
+                "O corpo da requisição está inválido. Verifique o formato dos dados enviados.");
         problema.setTitle("Requisição inválida");
         return problema;
     }

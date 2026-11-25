@@ -12,7 +12,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import com.lexi.entity.Usuario;
+import com.lexi.model.Usuario;
 import com.lexi.exception.EmailJaCadastradoException;
 
 class UsuarioRepositoryTests {

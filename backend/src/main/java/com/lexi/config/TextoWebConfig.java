@@ -17,14 +17,14 @@ public class TextoWebConfig implements WebMvcConfigurer {
 
     @Override
     public void addCorsMappings(CorsRegistry registry) {
+        registry.addMapping("/api/**")
+            .allowedOrigins(origens)
+            .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")
+            .allowedHeaders("Content-Type", "Authorization");
         registry.addMapping("/api/auth/**")
-                .allowedOrigins(origens)
-                .allowedMethods("GET", "POST")
-                .allowedHeaders("Content-Type")
-                .allowCredentials(true);
-        registry.addMapping("/api/textos/**")
-                .allowedOrigins(origens)
-                .allowedMethods("GET", "POST")
-                .allowedHeaders("Content-Type");
+            .allowedOrigins(origens)
+            .allowedMethods("GET", "POST")
+            .allowedHeaders("Content-Type")
+            .allowCredentials(true);
     }
 }

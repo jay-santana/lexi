@@ -3,7 +3,7 @@
 ## Executar pelo terminal do VS Code
 
 Requisitos: JDK 21 ou superior e MySQL com o banco `lexi_db` criado pelo script
-`../database/lexi_create_tables.sql`. O projeto inclui o Maven Wrapper; não é
+`../database/schema/schema.sql`. O projeto inclui o Maven Wrapper; não é
 necessário instalar o Maven separadamente.
 
 Na raiz do projeto, usando PowerShell:

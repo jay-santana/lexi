@@ -2,7 +2,7 @@ package com.lexi.dto;
 
 import java.time.LocalDateTime;
 
-import com.lexi.entity.Usuario;
+import com.lexi.model.Usuario;
 
 public record UsuarioResponse(
         Long idUsuario,

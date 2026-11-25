@@ -8,7 +8,7 @@ import java.sql.Statement;
 
 import javax.sql.DataSource;
 
-import com.lexi.entity.Usuario;
+import com.lexi.model.Usuario;
 import com.lexi.exception.AcessoDadosException;
 import com.lexi.exception.EmailJaCadastradoException;
 

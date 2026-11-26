@@ -1,0 +1,31 @@
+.lexi-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-weight: 700;
+  font-size: 1.55rem;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+.lexi-logo__mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.lexi-logo--light {
+  color: var(--text-primary);
+}
+
+.lexi-logo--light .lexi-logo__mark {
+  color: var(--brand-teal);
+}
+
+.lexi-logo--dark {
+  color: #ffffff;
+}
+
+.lexi-logo--dark .lexi-logo__mark {
+  color: #ffffff;
+}

@@ -1,0 +1,136 @@
+.upload-dropzone {
+  border: 2px dashed var(--border-dashed);
+  border-radius: 16px;
+  background-color: rgba(255, 255, 255, 0.42);
+  padding: 2rem 1.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.upload-dropzone--dragging {
+  border-color: var(--brand-teal);
+  background-color: rgba(42, 139, 135, 0.08);
+}
+
+.upload-dropzone__icon {
+  margin-bottom: 0.45rem;
+}
+
+.upload-dropzone__title {
+  font-size: 1.05rem;
+  font-weight: 500;
+  color: var(--text-primary);
+  margin-bottom: 0.3rem;
+}
+
+.upload-dropzone__hint {
+  font-size: 0.84rem;
+  color: var(--text-muted);
+  margin-bottom: 1rem;
+}
+
+.upload-dropzone__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+.upload-dropzone__btn {
+  padding: 0.56rem 1.35rem;
+  border: 1.5px solid #9ea7ab;
+  border-radius: 9px;
+  background-color: #ffffff;
+  color: var(--text-primary);
+  font-size: 0.92rem;
+  font-weight: 500;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.upload-dropzone__btn:hover:not(:disabled) {
+  border-color: var(--brand-teal);
+  background-color: #f3faf9;
+}
+
+.upload-dropzone__paste-toggle {
+  padding: 0.56rem 1rem;
+  border: none;
+  border-radius: 9px;
+  background-color: transparent;
+  color: var(--brand-teal);
+  font-size: 0.9rem;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.upload-dropzone__paste-form {
+  width: 100%;
+  max-width: 560px;
+  margin-top: 1.15rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  text-align: left;
+}
+
+.upload-dropzone__paste-input,
+.upload-dropzone__paste-textarea {
+  width: 100%;
+  padding: 0.7rem 0.9rem;
+  border: 1.5px solid var(--border-subtle);
+  border-radius: 10px;
+  background-color: #ffffff;
+  color: var(--text-primary);
+  font-size: 0.94rem;
+}
+
+.upload-dropzone__paste-textarea {
+  resize: vertical;
+  line-height: 1.6;
+  text-align: left;
+}
+
+.upload-dropzone__paste-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.upload-dropzone__paste-submit {
+  padding: 0.58rem 1.25rem;
+  border: none;
+  border-radius: var(--radius-pill);
+  background-color: var(--brand-teal);
+  color: #ffffff;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.upload-dropzone__paste-submit:hover {
+  background-color: var(--brand-teal-hover);
+}
+
+.upload-dropzone__feedback {
+  margin-top: 1rem;
+  padding: 0.65rem 1rem;
+  border-radius: 10px;
+  font-size: 0.88rem;
+  max-width: 540px;
+  text-align: left;
+}
+
+.upload-dropzone__feedback--error {
+  background-color: #fef2f2;
+  color: #991b1b;
+  border: 1px solid #fecaca;
+}
+
+.upload-dropzone__feedback--success {
+  background-color: #eef6f5;
+  color: #175955;
+  border: 1px solid #bfe0dc;
+}

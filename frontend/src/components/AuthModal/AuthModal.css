@@ -1,0 +1,210 @@
+.auth-modal__backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background-color: rgba(23, 35, 48, 0.45);
+  backdrop-filter: blur(2px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+
+.auth-modal__card {
+  position: relative;
+  width: 100%;
+  max-width: 420px;
+  background-color: var(--bg-surface);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  padding: 2.25rem 2rem 1.85rem;
+}
+
+.auth-modal__close {
+  position: absolute;
+  top: 1.15rem;
+  right: 1.15rem;
+  width: 34px;
+  height: 34px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.auth-modal__close:hover {
+  background-color: var(--bg-surface-soft);
+  color: var(--text-primary);
+}
+
+.auth-modal__title {
+  font-size: 1.45rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  text-align: left;
+  margin-bottom: 1.35rem;
+}
+
+.auth-modal__form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.95rem;
+}
+
+.auth-modal__field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  text-align: left;
+}
+
+.auth-modal__label {
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.auth-modal__input {
+  width: 100%;
+  height: 44px;
+  padding: 0 0.9rem;
+  border: 1.5px solid #cfd6dc;
+  border-radius: 10px;
+  background-color: #ffffff;
+  color: var(--text-primary);
+  font-size: 0.95rem;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.auth-modal__input::placeholder {
+  color: #94a3b8;
+}
+
+.auth-modal__input:focus {
+  outline: none;
+  border-color: var(--brand-teal);
+  box-shadow: 0 0 0 3px rgba(42, 139, 135, 0.16);
+}
+
+.auth-modal__password-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.auth-modal__input--with-icon {
+  padding-right: 2.75rem;
+}
+
+.auth-modal__toggle-password {
+  position: absolute;
+  right: 0.55rem;
+  width: 34px;
+  height: 34px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.auth-modal__toggle-password:hover {
+  color: var(--text-primary);
+}
+
+.auth-modal__feedback {
+  font-size: 0.875rem;
+  padding: 0.65rem 0.85rem;
+  border-radius: 10px;
+  text-align: left;
+}
+
+.auth-modal__feedback--error {
+  background-color: #fef2f2;
+  color: #991b1b;
+  border: 1px solid #fecaca;
+}
+
+.auth-modal__feedback--info {
+  background-color: #eef6f5;
+  color: #175955;
+  border: 1px solid #bfe0dc;
+}
+
+.auth-modal__submit {
+  margin-top: 0.4rem;
+  position: relative;
+  width: 100%;
+  height: 50px;
+  border: none;
+  border-radius: var(--radius-pill);
+  background-color: var(--brand-teal);
+  color: #ffffff;
+  font-size: 1rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.15s ease, transform 0.1s ease;
+}
+
+.auth-modal__submit:hover:not(:disabled) {
+  background-color: var(--brand-teal-hover);
+}
+
+.auth-modal__submit:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+
+.auth-modal__submit-circle {
+  position: absolute;
+  right: 10px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background-color: #ffffff;
+  color: var(--brand-teal);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.auth-modal__footer {
+  margin-top: 1.15rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+}
+
+.auth-modal__link {
+  border: none;
+  background: transparent;
+  color: var(--brand-teal);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-weight: 500;
+}
+
+.auth-modal__link:hover {
+  color: var(--brand-teal-hover);
+}
+
+.auth-modal__switch {
+  margin: 0;
+}
+
+@media (max-width: 480px) {
+  .auth-modal__card {
+    padding: 1.75rem 1.35rem 1.5rem;
+  }
+}

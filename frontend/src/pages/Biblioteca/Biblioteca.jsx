@@ -1,68 +1,159 @@
-import { Link } from "react-router-dom";
-import { useEffect, useState } from "react";
-import EntradaTexto from "../../components/EntradaTexto/EntradaTexto";
-import api from "../../services/api";
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import LibrarySidebar from "../../components/Biblioteca/LibrarySidebar";
+import UploadDropzone from "../../components/Biblioteca/UploadDropzone";
+import TextCard from "../../components/Biblioteca/TextCard";
+import {
+  SearchIcon,
+  BellIcon,
+  MenuIcon,
+  ChevronDownIcon,
+} from "../../components/Icons/Icons";
+import { useLibrary } from "../../hooks/useLibrary";
+import "./Biblioteca.css";
 
-function TextosSalvos() {
-  const [textos, setTextos] = useState(null);
-  const [erro, setErro] = useState("");
-  const [tentativa, setTentativa] = useState(0);
-
-  useEffect(() => {
-    let ativo = true;
-    api.get("/textos", { timeout: 15000 })
-      .then(({ data }) => {
-        if (ativo) setTextos(data);
-      })
-      .catch(() => {
-        if (ativo) setErro("Não foi possível carregar os textos salvos. Confira se a API e o banco estão disponíveis.");
-      });
-    return () => { ativo = false; };
-  }, [tentativa]);
-
-  return (
-    <section className="biblioteca-salvos" aria-labelledby="textos-salvos-titulo">
-      <h2 id="textos-salvos-titulo">Textos salvos</h2>
-      {erro ? (
-        <>
-          <p role="alert">{erro}</p>
-          <button type="button" onClick={() => {
-            setErro("");
-            setTextos(null);
-            setTentativa((atual) => atual + 1);
-          }}>Tentar novamente</button>
-        </>
-      ) : textos === null ? (
-        <p role="status">Carregando Biblioteca…</p>
-      ) : textos.length === 0 ? (
-        <p>Nenhum texto salvo. Digite seu primeiro texto abaixo.</p>
-      ) : (
-        <ul>
-          {textos.map((texto) => (
-            <li key={texto.id}>
-              <Link to={`/leitor?id=${texto.id}`}>{texto.titulo}</Link>
-              <small>Salvo em {new Date(texto.dataAdicao).toLocaleString("pt-BR")}</small>
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
-  );
-}
+const SECTION_TITLES = {
+  all: "Meus textos",
+  favorites: "Favoritos",
+  completed: "Lidos",
+};
 
 function Biblioteca() {
+  const navigate = useNavigate();
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  const {
+    filteredTexts,
+    searchQuery,
+    setSearchQuery,
+    activeFilter,
+    setActiveFilter,
+    sortBy,
+    setSortBy,
+    addText,
+    toggleFavorite,
+    toggleCompleted,
+    removeText,
+  } = useLibrary();
+
+  const handleOpenReader = (item) => {
+    navigate(`/leitor?id=${encodeURIComponent(item.id)}`, {
+      state: { textItem: item },
+    });
+  };
+
   return (
-    <main className="biblioteca-pagina">
-      <h1>Biblioteca</h1>
+    <div className="biblioteca-layout">
+      <LibrarySidebar
+        activeFilter={activeFilter}
+        onSelectFilter={setActiveFilter}
+        isOpenMobile={sidebarOpen}
+        onCloseMobile={() => setSidebarOpen(false)}
+      />
 
-      <p>Escolha ou adicione um texto para leitura.</p>
+      <div className="biblioteca-main-wrap">
+        <header className="biblioteca-topbar">
+          <div className="biblioteca-topbar__left">
+            <button
+              type="button"
+              className="biblioteca-icon-btn biblioteca-mobile-menu-btn"
+              onClick={() => setSidebarOpen(true)}
+              aria-label="Abrir menu lateral"
+            >
+              <MenuIcon size={20} />
+            </button>
+            <h1 className="biblioteca-topbar__title">Minha Biblioteca</h1>
+          </div>
 
-      <TextosSalvos />
-      <EntradaTexto />
+          <div className="biblioteca-topbar__right">
+            <div className="biblioteca-search">
+              <input
+                type="search"
+                className="biblioteca-search__input"
+                placeholder="Buscar texto..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                aria-label="Buscar texto na biblioteca"
+              />
+              <span className="biblioteca-search__icon" aria-hidden="true">
+                <SearchIcon size={18} />
+              </span>
+            </div>
 
-      <Link to="/">Voltar para o início</Link>
+            <button
+              type="button"
+              className="biblioteca-icon-btn"
+              aria-label="Notificações"
+            >
+              <BellIcon size={19} />
+            </button>
 
-    </main>
+            <button
+              type="button"
+              className="biblioteca-icon-btn"
+              onClick={() => setSidebarOpen((prev) => !prev)}
+              aria-label="Menu"
+            >
+              <MenuIcon size={19} />
+            </button>
+          </div>
+        </header>
+
+        <main className="biblioteca-content">
+          <UploadDropzone onTextImported={addText} />
+
+          <section className="biblioteca-list-section" aria-labelledby="section-texts-heading">
+            <div className="biblioteca-list-header">
+              <h2 id="section-texts-heading" className="biblioteca-list-header__title">
+                {SECTION_TITLES[activeFilter] || "Meus textos"}
+              </h2>
+
+              <label className="biblioteca-sort">
+                <span className="biblioteca-sort__label">Ordenar:</span>
+                <div className="biblioteca-sort__select-wrap">
+                  <select
+                    className="biblioteca-sort__select"
+                    value={sortBy}
+                    onChange={(e) => setSortBy(e.target.value)}
+                    aria-label="Ordenar textos"
+                  >
+                    <option value="recent">Recentes</option>
+                    <option value="progress">Progresso</option>
+                    <option value="title">Título (A–Z)</option>
+                  </select>
+                  <span className="biblioteca-sort__chevron" aria-hidden="true">
+                    <ChevronDownIcon size={15} />
+                  </span>
+                </div>
+              </label>
+            </div>
+
+            {filteredTexts.length === 0 ? (
+              <div className="biblioteca-empty">
+                <p>Nenhum texto encontrado para este filtro.</p>
+              </div>
+            ) : (
+              <div className="biblioteca-grid">
+                {filteredTexts.map((item) => (
+                  <TextCard
+                    key={item.id}
+                    item={item}
+                    onOpenReader={handleOpenReader}
+                    onToggleFavorite={toggleFavorite}
+                    onToggleCompleted={toggleCompleted}
+                    onRemove={removeText}
+                  />
+                ))}
+              </div>
+            )}
+          </section>
+        </main>
+
+        <footer className="biblioteca-footer">
+          <p>© 2024 Lexi Education. All rights reserved.</p>
+        </footer>
+      </div>
+    </div>
   );
 }
 

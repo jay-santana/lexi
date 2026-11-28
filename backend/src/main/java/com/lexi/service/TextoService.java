@@ -51,6 +51,22 @@ public class TextoService {
         return repository.listarTodos();
     }
 
+    public boolean renomear(long idUsuario, long idDocumento, String titulo) throws SQLException {
+        return repository.renomearPorUsuario(idUsuario, idDocumento, titulo.strip());
+    }
+
+    public boolean definirFavorito(long idUsuario, long idDocumento, boolean favorito) throws SQLException {
+        return repository.definirFavorito(idUsuario, idDocumento, favorito);
+    }
+
+    public boolean definirLeitura(long idUsuario, long idDocumento, boolean lido) throws SQLException {
+        return repository.definirLeitura(idUsuario, idDocumento, lido);
+    }
+
+    public boolean remover(long idUsuario, long idDocumento) throws SQLException {
+        return repository.removerPorUsuario(idUsuario, idDocumento);
+    }
+
     public List<TextoResumoResponse> listarPorUsuario(long idUsuario)
             throws SQLException {
         return repository.listarPorUsuario(idUsuario);

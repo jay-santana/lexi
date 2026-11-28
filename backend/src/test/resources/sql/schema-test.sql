@@ -14,3 +14,71 @@ CREATE TABLE IF NOT EXISTS usuario (
     CONSTRAINT pk_usuario PRIMARY KEY (id_usuario),
     CONSTRAINT uq_usuario_email UNIQUE (email)
 );
+
+CREATE TABLE IF NOT EXISTS categoria (
+    id_categoria BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    nome VARCHAR(80) NOT NULL,
+    descricao VARCHAR(255) NULL,
+    ativa BOOLEAN NOT NULL DEFAULT TRUE,
+
+    CONSTRAINT pk_categoria PRIMARY KEY (id_categoria),
+    CONSTRAINT uq_categoria_nome UNIQUE (nome)
+);
+
+
+CREATE TABLE IF NOT EXISTS documento (
+    id_documento BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    id_usuario BIGINT UNSIGNED NOT NULL,
+    id_categoria BIGINT UNSIGNED NOT NULL,
+    titulo VARCHAR(180) NOT NULL,
+    conteudo_textual LONGTEXT NOT NULL,
+    nome_arquivo_original VARCHAR(255) NULL,
+    formato_original ENUM('PDF', 'TXT', 'DIGITADO') NOT NULL,
+    data_adicao DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    data_atualizacao DATETIME NULL,
+    favorito BOOLEAN NOT NULL DEFAULT FALSE,
+
+    CONSTRAINT pk_documento PRIMARY KEY (id_documento),
+
+    INDEX idx_documento_usuario (id_usuario),
+    INDEX idx_documento_categoria (id_categoria),
+    INDEX idx_documento_favorito (favorito),
+
+    CONSTRAINT fk_documento_usuario
+        FOREIGN KEY (id_usuario)
+        REFERENCES usuario (id_usuario)
+        ON UPDATE CASCADE
+        ON DELETE RESTRICT,
+
+    CONSTRAINT fk_documento_categoria
+        FOREIGN KEY (id_categoria)
+        REFERENCES categoria (id_categoria)
+        ON UPDATE CASCADE
+        ON DELETE RESTRICT
+);
+
+CREATE TABLE IF NOT EXISTS sessao_leitura (
+    id_sessao BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    id_documento BIGINT UNSIGNED NULL,
+    inicio_sessao DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    fim_sessao DATETIME NULL,
+    duracao_segundos INT UNSIGNED NOT NULL DEFAULT 0,
+    posicao_caractere BIGINT UNSIGNED NULL,
+    leitura_concluida BOOLEAN NOT NULL DEFAULT FALSE,
+    utilizou_tts BOOLEAN NOT NULL DEFAULT FALSE,
+    utilizou_mascara_foco BOOLEAN NOT NULL DEFAULT FALSE,
+    utilizou_destaque_palavras BOOLEAN NOT NULL DEFAULT FALSE,
+    tipo_dispositivo ENUM('COMPUTADOR', 'TABLET', 'CELULAR', 'OUTRO') NULL,
+    sistema_operacional VARCHAR(80) NULL,
+    navegador VARCHAR(80) NULL,
+
+    CONSTRAINT pk_sessao_leitura PRIMARY KEY (id_sessao),
+
+    INDEX idx_sessao_documento_inicio (id_documento, inicio_sessao),
+
+    CONSTRAINT fk_sessao_documento
+        FOREIGN KEY (id_documento)
+        REFERENCES documento (id_documento)
+        ON UPDATE CASCADE
+        ON DELETE CASCADE
+);

@@ -33,9 +33,7 @@ export function useReaderSettings() {
     }
   }, [settings]);
 
-  const updateSetting = useCallback((key, value) => {
-    setSettings((prev) => ({ ...prev, [key]: value }));
-  }, []);
+  const updateSetting = useCallback(() => {}, []);
 
   const resetSettings = useCallback(() => {
     setSettings(DEFAULT_READER_SETTINGS);

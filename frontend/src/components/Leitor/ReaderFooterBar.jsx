@@ -71,9 +71,8 @@ function ReaderFooterBar({
                 max="220"
                 step="6"
                 value={focusMaskHeight}
-                onChange={(e) =>
-                  onChangeFocusMaskHeight(Number(e.target.value))
-                }
+                disabled
+                aria-disabled="true"
                 title={`Altura da faixa: ${focusMaskHeight}px`}
                 className="reader-focus-height__range"
               />
@@ -85,7 +84,8 @@ function ReaderFooterBar({
             role="switch"
             aria-checked={focusMaskEnabled}
             className="reader-focus-toggle"
-            onClick={onToggleFocusMask}
+            aria-disabled="true"
+            disabled
           >
             <EyeIcon size={18} />
             <span>Modo Foco</span>

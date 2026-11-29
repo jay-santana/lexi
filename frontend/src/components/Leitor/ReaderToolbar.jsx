@@ -1,4 +1,3 @@
-import { useState } from "react";
 import {
   PlayCircleIcon,
   PauseCircleIcon,
@@ -16,24 +15,19 @@ function ReaderToolbar({
   onResetSettings,
   tts,
 }) {
-  const [openPanel, setOpenPanel] = useState(null); // null | "audio" | "font" | "theme" | "spacing" | "more"
+  const openPanel = null;
 
-  const togglePanel = (panelName) => {
-    setOpenPanel((prev) => (prev === panelName ? null : panelName));
-  };
+  const togglePanel = () => {};
 
-  const handleListenClick = () => {
-    setOpenPanel("audio");
-    if (tts.isSupported && tts.status === "idle") {
-      tts.play();
-    }
-  };
+  const handleListenClick = () => {};
 
   return (
     <div className="reader-toolbar-wrap">
       <div className="reader-toolbar" role="toolbar" aria-label="Controles de leitura acessível">
         <button
           type="button"
+          disabled
+          aria-disabled="true"
           className={`reader-toolbar__btn reader-toolbar__btn--listen ${
             openPanel === "audio" || tts.status === "playing"
               ? "reader-toolbar__btn--active"
@@ -52,6 +46,8 @@ function ReaderToolbar({
 
         <button
           type="button"
+          disabled
+          aria-disabled="true"
           className={`reader-toolbar__btn ${
             openPanel === "font" ? "reader-toolbar__btn--selected" : ""
           }`}
@@ -66,6 +62,8 @@ function ReaderToolbar({
 
         <button
           type="button"
+          disabled
+          aria-disabled="true"
           className={`reader-toolbar__btn ${
             openPanel === "theme" ? "reader-toolbar__btn--selected" : ""
           }`}
@@ -78,6 +76,8 @@ function ReaderToolbar({
 
         <button
           type="button"
+          disabled
+          aria-disabled="true"
           className={`reader-toolbar__btn ${
             openPanel === "spacing" ? "reader-toolbar__btn--selected" : ""
           }`}
@@ -90,6 +90,8 @@ function ReaderToolbar({
 
         <button
           type="button"
+          disabled
+          aria-disabled="true"
           className={`reader-toolbar__btn ${
             openPanel === "more" ? "reader-toolbar__btn--selected" : ""
           }`}

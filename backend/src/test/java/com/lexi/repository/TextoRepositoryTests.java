@@ -205,7 +205,7 @@ class TextoRepositoryTests {
             throws Exception {
         // Simula o registro que a importação cria após extrair o conteúdo.
         var documento = repository.salvar(
-                USUARIO_1, "Arquivo", "Conteúdo", formato, "arquivo." + formato.name());
+                USUARIO_1, "Arquivo", "Conteúdo", formato, "arquivo." + formato.name(), null);
         assertTrue(repository.definirLeitura(USUARIO_1, documento.id(), true));
 
         // Uma tentativa por outro usuário preserva o documento e a sessão de leitura.

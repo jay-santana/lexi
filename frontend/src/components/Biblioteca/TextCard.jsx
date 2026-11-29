@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import { DocumentIcon, MoreVerticalIcon } from "../Icons/Icons";
 import { fileDownloadUrl } from "../../services/textService";
@@ -9,10 +10,66 @@ function TextCard({
   onOpenReader,
   onToggleFavorite,
   onToggleCompleted,
+  onRename,
   onRemove,
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [removing, setRemoving] = useState(false);
+  const [renaming, setRenaming] = useState(false);
+
+  async function handleRename() {
+    setMenuOpen(false);
+
+    const newTitle = window.prompt(
+      "Digite o novo título do documento:",
+      item.title
+    );
+
+    if (newTitle === null) return;
+
+    const trimmedTitle = newTitle.trim();
+
+    if (!trimmedTitle) {
+      window.alert("O título não pode ficar vazio.");
+      return;
+    }
+
+    if (trimmedTitle.length > 180) {
+      window.alert("O título deve ter no máximo 180 caracteres.");
+      return;
+    }
+
+    if (trimmedTitle === item.title) return;
+
+    setRenaming(true);
+
+    try {
+      await onRename(item.id, trimmedTitle);
+    } catch {
+      window.alert("Não foi possível renomear o documento.");
+    } finally {
+      setRenaming(false);
+    }
+  }
+
+  async function handleRemove() {
+    const confirmed = window.confirm(
+    "Tem certeza de que deseja remover este documento da sua Biblioteca?"
+    );
+
+    if (!confirmed) return;
+
+    setMenuOpen(false);
+    setRemoving(true);
+
+    try {
+      await onRemove(item.id);
+    } catch {
+      window.alert("Não foi possível remover o documento.");
+    } finally {
+      setRemoving(false);
+    }
+  }
 
   return (
     <article className={`text-card text-card--${item.accent || "teal"}`}>
@@ -28,7 +85,7 @@ function TextCard({
             onClick={() => setMenuOpen((prev) => !prev)}
             aria-label={`Opções para ${item.title}`}
             aria-expanded={menuOpen}
-            disabled={removing}
+            disabled={removing || renaming || busy}
           >
             <MoreVerticalIcon size={18} />
           </button>
@@ -38,42 +95,39 @@ function TextCard({
               <button
                 type="button"
                 role="menuitem"
-                disabled={busy}
+                disabled
                 className="text-card__dropdown-item"
-                onClick={() => {
-                  onToggleFavorite(item);
-                  setMenuOpen(false);
-                }}
+                onClick={() => onToggleFavorite(item)}
               >
                 {item.favorite ? "Remover favorito" : "Favoritar"}
               </button>
+
               <button
                 type="button"
                 role="menuitem"
-                disabled={busy}
+                disabled
                 className="text-card__dropdown-item"
-                onClick={() => {
-                  onToggleCompleted(item);
-                  setMenuOpen(false);
-                }}
+                onClick={() => onToggleCompleted(item)}
               >
                 {item.completed ? "Marcar em leitura" : "Marcar como lido"}
               </button>
+
               <button
                 type="button"
                 role="menuitem"
-                disabled={busy}
+                disabled={busy || removing || renaming}
+                className="text-card__dropdown-item"
+                onClick={handleRename}
+              >
+                Renomear
+              </button>
+
+              <button
+                type="button"
+                role="menuitem"
+                disabled={busy || removing || renaming}
                 className="text-card__dropdown-item text-card__dropdown-item--danger"
-                onClick={async () => {
-                  // Fecha o menu e bloqueia outra exclusão enquanto aguarda a resposta.
-                  setMenuOpen(false);
-                  setRemoving(true);
-                  try {
-                    await onRemove(item.id);
-                  } finally {
-                    setRemoving(false);
-                  }
-                }}
+                onClick={handleRemove}
               >
                 Remover
               </button>
@@ -83,21 +137,25 @@ function TextCard({
       </div>
 
       <h3 className="text-card__title">{item.title}</h3>
-      {item.hasFile && <a href={fileDownloadUrl(item.id)}>Baixar arquivo original</a>}
+
+      {item.hasFile && (
+        <a href={fileDownloadUrl(item.id)}>
+          Baixar arquivo original
+        </a>
+      )}
 
       <div className="text-card__progress-wrap">
-        <span className="text-card__progress-label">{item.progress}% lido</span>
+        <span className="text-card__progress-label">
+          Progresso de leitura desativado
+        </span>
+
         <div
           className="text-card__progress-track"
-          role="progressbar"
-          aria-valuenow={item.progress}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-label={`Progresso de leitura de ${item.title}`}
+          aria-hidden="true"
         >
           <div
             className="text-card__progress-fill"
-            style={{ width: `${Math.max(4, item.progress)}%` }}
+            style={{ width: "0%" }}
           />
         </div>
       </div>

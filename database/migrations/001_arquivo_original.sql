@@ -1,5 +1,6 @@
--- Execute no banco lexi_db já criado antes de atualizar o backend.
+-- Execute uma única vez em bancos que ainda não possuem a coluna.
 USE lexi_db;
 
--- Documentos anteriores continuam disponíveis na Biblioteca.
-ALTER TABLE documento ADD COLUMN arquivo_original MEDIUMBLOB NULL;
+ALTER TABLE documento
+ADD COLUMN arquivo_original LONGBLOB NULL
+AFTER nome_arquivo_original;

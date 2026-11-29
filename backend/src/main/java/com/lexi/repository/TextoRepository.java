@@ -16,9 +16,21 @@ import org.springframework.stereotype.Repository;
 
 import com.lexi.dto.TextoLivreResponse;
 import com.lexi.dto.TextoResumoResponse;
+import com.lexi.model.FormatoDocumento;
 
 @Repository
 public class TextoRepository {
+
+    private static final String RESUMOS = """
+            SELECT d.id_documento, d.titulo, d.data_adicao, d.favorito,
+                   COALESCE(s.leitura_concluida, FALSE) AS lido
+            FROM documento d
+            LEFT JOIN sessao_leitura s ON s.id_sessao = (
+                SELECT MAX(sl.id_sessao) FROM sessao_leitura sl
+                WHERE sl.id_documento = d.id_documento
+            )
+            """;
+    private static final String ORDEM_DOCUMENTOS = " ORDER BY d.data_adicao DESC, d.id_documento DESC";
 
     private final DataSource dataSource;
 
@@ -28,7 +40,11 @@ public class TextoRepository {
 
     public TextoLivreResponse salvar(
             long idUsuario, String titulo, String texto) throws SQLException {
+        return salvar(idUsuario, titulo, texto, FormatoDocumento.DIGITADO, null);
+    }
 
+    public TextoLivreResponse salvar(long idUsuario, String titulo, String texto,
+            FormatoDocumento formato, String nomeArquivo) throws SQLException {
         try (Connection connection = dataSource.getConnection()) {
             connection.setAutoCommit(false);
 
@@ -64,14 +80,16 @@ public class TextoRepository {
                 try (PreparedStatement statement = connection.prepareStatement("""
                         INSERT INTO documento
                             (id_usuario, id_categoria, titulo,
-                             conteudo_textual, formato_original)
-                        VALUES (?, ?, ?, ?, 'DIGITADO')
+                             conteudo_textual, formato_original, nome_arquivo_original)
+                        VALUES (?, ?, ?, ?, ?, ?)
                         """, Statement.RETURN_GENERATED_KEYS)) {
 
                     statement.setLong(1, idUsuario);
                     statement.setLong(2, idCategoria);
                     statement.setString(3, titulo);
                     statement.setString(4, texto);
+                    statement.setString(5, formato.name());
+                    statement.setString(6, nomeArquivo);
 
                     statement.executeUpdate();
 
@@ -104,53 +122,148 @@ public class TextoRepository {
         }
     }
 
+    public boolean renomearPorUsuario(long idUsuario, long idDocumento, String titulo)
+            throws SQLException {
+        try (Connection connection = dataSource.getConnection();
+                PreparedStatement update = connection.prepareStatement("""
+                        UPDATE documento SET titulo = ?
+                        WHERE id_documento = ? AND id_usuario = ?
+                        """)) {
+            update.setString(1, titulo);
+            update.setLong(2, idDocumento);
+            update.setLong(3, idUsuario);
+            if (update.executeUpdate() > 0) {
+                return true;
+            }
+            // Alguns drivers contam apenas linhas alteradas. Salvar o mesmo título também é válido.
+            try (PreparedStatement consulta = connection.prepareStatement("""
+                    SELECT id_documento FROM documento
+                    WHERE id_documento = ? AND id_usuario = ? AND titulo = ?
+                    """)) {
+                consulta.setLong(1, idDocumento);
+                consulta.setLong(2, idUsuario);
+                consulta.setString(3, titulo);
+                try (ResultSet resultado = consulta.executeQuery()) {
+                    return resultado.next();
+                }
+            }
+        }
+    }
+
+    public boolean definirFavorito(long idUsuario, long idDocumento, boolean favorito) throws SQLException {
+        try (Connection connection = dataSource.getConnection();
+                PreparedStatement update = connection.prepareStatement("""
+                        UPDATE documento SET favorito = ?
+                        WHERE id_documento = ? AND id_usuario = ?
+                        """)) {
+            update.setBoolean(1, favorito);
+            update.setLong(2, idDocumento);
+            update.setLong(3, idUsuario);
+            return update.executeUpdate() > 0 || pertenceAoUsuario(connection, idUsuario, idDocumento, false);
+        }
+    }
+
+    public boolean definirLeitura(long idUsuario, long idDocumento, boolean lido) throws SQLException {
+        try (Connection connection = dataSource.getConnection()) {
+            connection.setAutoCommit(false);
+            try {
+                if (!pertenceAoUsuario(connection, idUsuario, idDocumento, true)) {
+                    connection.rollback();
+                    return false;
+                }
+                atualizarSessaoDeLeitura(connection, idDocumento, lido);
+                connection.commit();
+                return true;
+            } catch (SQLException exception) {
+                try {
+                    connection.rollback();
+                } catch (SQLException rollbackException) {
+                    exception.addSuppressed(rollbackException);
+                }
+                throw exception;
+            }
+        }
+    }
+
+    private void atualizarSessaoDeLeitura(Connection connection, long idDocumento, boolean lido)
+            throws SQLException {
+        Long idSessao;
+        try (PreparedStatement consulta = connection.prepareStatement(
+                "SELECT MAX(id_sessao) FROM sessao_leitura WHERE id_documento = ?")) {
+            consulta.setLong(1, idDocumento);
+            try (ResultSet resultado = consulta.executeQuery()) {
+                resultado.next();
+                idSessao = resultado.getObject(1, Long.class);
+            }
+        }
+        if (idSessao != null) {
+            try (PreparedStatement update = connection.prepareStatement(
+                    "UPDATE sessao_leitura SET leitura_concluida = ? WHERE id_sessao = ?")) {
+                update.setBoolean(1, lido);
+                update.setLong(2, idSessao);
+                update.executeUpdate();
+            }
+        } else if (lido) {
+            try (PreparedStatement insert = connection.prepareStatement("""
+                    INSERT INTO sessao_leitura (id_documento, fim_sessao, leitura_concluida)
+                    VALUES (?, CURRENT_TIMESTAMP, TRUE)
+                    """)) {
+                insert.setLong(1, idDocumento);
+                insert.executeUpdate();
+            }
+        }
+    }
+
+    private boolean pertenceAoUsuario(Connection connection, long idUsuario, long idDocumento,
+            boolean bloquearLinha) throws SQLException {
+        String sql = "SELECT id_documento FROM documento WHERE id_documento = ? AND id_usuario = ?";
+        try (PreparedStatement consulta = connection.prepareStatement(bloquearLinha ? sql + " FOR UPDATE" : sql)) {
+            consulta.setLong(1, idDocumento);
+            consulta.setLong(2, idUsuario);
+            try (ResultSet resultado = consulta.executeQuery()) {
+                return resultado.next();
+            }
+        }
+    }
+
+    public boolean removerPorUsuario(long idUsuario, long idDocumento) throws SQLException {
+        try (Connection connection = dataSource.getConnection();
+                PreparedStatement delete = connection.prepareStatement(
+                        "DELETE FROM documento WHERE id_documento = ? AND id_usuario = ?")) {
+            delete.setLong(1, idDocumento);
+            delete.setLong(2, idUsuario);
+            return delete.executeUpdate() > 0;
+        }
+    }
+
     // Consulta geral: retorna todos os documentos do repositório.
     public List<TextoResumoResponse> listarTodos() throws SQLException {
-        return listar("SELECT id_documento, titulo, data_adicao FROM documento "
-                + "ORDER BY data_adicao DESC, id_documento DESC");
+        return listar(RESUMOS + ORDEM_DOCUMENTOS, null);
     }
 
     // Consulta da Biblioteca: retorna somente documentos do usuário.
     public List<TextoResumoResponse> listarPorUsuario(long idUsuario)
             throws SQLException {
+        return listar(RESUMOS + " WHERE d.id_usuario = ?" + ORDEM_DOCUMENTOS, idUsuario);
+    }
 
+    private List<TextoResumoResponse> listar(String sql, Long idUsuario) throws SQLException {
         List<TextoResumoResponse> textos = new ArrayList<>();
 
         try (Connection connection = dataSource.getConnection();
-                PreparedStatement statement = connection.prepareStatement("""
-                        SELECT id_documento, titulo, data_adicao
-                        FROM documento
-                        WHERE id_usuario = ?
-                        ORDER BY data_adicao DESC, id_documento DESC
-                        """)) {
-
-            statement.setLong(1, idUsuario);
-
+                PreparedStatement statement = connection.prepareStatement(sql)) {
+            if (idUsuario != null) {
+                statement.setLong(1, idUsuario);
+            }
             try (ResultSet result = statement.executeQuery()) {
                 while (result.next()) {
                     textos.add(new TextoResumoResponse(
                             result.getLong("id_documento"),
                             result.getString("titulo"),
-                            result.getTimestamp("data_adicao").toLocalDateTime()));
+                            result.getTimestamp("data_adicao").toLocalDateTime(),
+                            result.getBoolean("favorito"),
+                            result.getBoolean("lido")));
                 }
-            }
-        }
-
-        return textos;
-    }
-
-    private List<TextoResumoResponse> listar(String sql) throws SQLException {
-        List<TextoResumoResponse> textos = new ArrayList<>();
-
-        try (Connection connection = dataSource.getConnection();
-                PreparedStatement statement = connection.prepareStatement(sql);
-                ResultSet result = statement.executeQuery()) {
-
-            while (result.next()) {
-                textos.add(new TextoResumoResponse(
-                        result.getLong("id_documento"),
-                        result.getString("titulo"),
-                        result.getTimestamp("data_adicao").toLocalDateTime()));
             }
         }
 

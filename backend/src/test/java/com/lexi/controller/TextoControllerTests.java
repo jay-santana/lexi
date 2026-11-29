@@ -25,6 +25,7 @@ import com.lexi.repository.TextoRepository;
 import com.lexi.dto.TextoLivreResponse;
 import com.lexi.dto.TextoResumoResponse;
 import com.lexi.service.TextoService;
+import com.lexi.service.ImportacaoDocumentoService;
 
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -35,7 +36,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.context.annotation.Import;
 
 @WebMvcTest(TextoController.class)
-@Import(TextoService.class)
+@Import({TextoService.class, ImportacaoDocumentoService.class})
 class TextoControllerTests {
 
     @Autowired
@@ -58,7 +59,7 @@ class TextoControllerTests {
     @Test
     void devePreservarTextoOriginalIncluindoEspacosAcentosEQuebras() throws Exception {
         mockMvc.perform(post("/api/textos")
-                .requestAttr("idUsuario", 1L)
+                .sessionAttr(AutenticacaoController.USUARIO_ID, 1L)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"texto\":\"  Ação e leitura 🔐\\n\\n  Segunda linha.  \"}"))
                 .andExpect(status().isCreated())
@@ -71,7 +72,7 @@ class TextoControllerTests {
             "{\"texto\":\"   \\n\\t\"}"})
     void deveRecusarTextoVazio(String corpo) throws Exception {
         mockMvc.perform(post("/api/textos")
-                .requestAttr("idUsuario", 1L)
+                .sessionAttr(AutenticacaoController.USUARIO_ID, 1L)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(corpo))
                 .andExpect(status().isBadRequest())
@@ -85,7 +86,7 @@ class TextoControllerTests {
         String texto = "a".repeat(50_000);
 
         mockMvc.perform(post("/api/textos")
-                .requestAttr("idUsuario", 1L)
+                .sessionAttr(AutenticacaoController.USUARIO_ID, 1L)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"texto\":\"" + texto + "\"}"))
                 .andExpect(status().isCreated())
@@ -95,7 +96,7 @@ class TextoControllerTests {
     @Test
     void deveRecusarTextoAcimaDoLimite() throws Exception {
         mockMvc.perform(post("/api/textos")
-                .requestAttr("idUsuario", 1L)
+                .sessionAttr(AutenticacaoController.USUARIO_ID, 1L)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"texto\":\"" + "a".repeat(50_001) + "\"}"))
                 .andExpect(status().isBadRequest())
@@ -107,7 +108,7 @@ class TextoControllerTests {
     @ValueSource(strings = {"", "null", "{", "[]"})
     void deveRecusarJsonAusenteOuInvalido(String corpo) throws Exception {
         mockMvc.perform(post("/api/textos")
-                .requestAttr("idUsuario", 1L)
+                .sessionAttr(AutenticacaoController.USUARIO_ID, 1L)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(corpo))
                 .andExpect(status().isBadRequest());
@@ -141,7 +142,7 @@ class TextoControllerTests {
                         LocalDateTime.of(2026, 11, 22, 10, 0))));
 
         mockMvc.perform(get("/api/textos")
-                .requestAttr("idUsuario", 1L))
+                .sessionAttr(AutenticacaoController.USUARIO_ID, 1L))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].id").value(42))
                 .andExpect(jsonPath("$[0].texto").doesNotExist());
@@ -157,7 +158,7 @@ class TextoControllerTests {
                         LocalDateTime.now())));
 
         mockMvc.perform(get("/api/textos/42")
-                .requestAttr("idUsuario", 1L))
+                .sessionAttr(AutenticacaoController.USUARIO_ID, 1L))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.texto").value("  Conteúdo original.  "));
     }
@@ -168,14 +169,14 @@ class TextoControllerTests {
                 .thenReturn(Optional.empty());
 
         mockMvc.perform(get("/api/textos/99")
-                .requestAttr("idUsuario", 1L))
+                .sessionAttr(AutenticacaoController.USUARIO_ID, 1L))
                 .andExpect(status().isNotFound());
     }
 
     @Test
     void deveGerarTituloQuandoNaoInformado() throws Exception {
         mockMvc.perform(post("/api/textos")
-                .requestAttr("idUsuario", 1L)
+                .sessionAttr(AutenticacaoController.USUARIO_ID, 1L)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"texto\":\"  Primeira linha\\nSegunda linha  \"}"))
                 .andExpect(status().isCreated())
@@ -185,7 +186,7 @@ class TextoControllerTests {
     @Test
     void deveAceitarTituloEscolhido() throws Exception {
         mockMvc.perform(post("/api/textos")
-                .requestAttr("idUsuario", 1L)
+                .sessionAttr(AutenticacaoController.USUARIO_ID, 1L)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"texto\":\"Original\",\"titulo\":\"Meu título\"}"))
                 .andExpect(status().isCreated())
@@ -195,7 +196,7 @@ class TextoControllerTests {
     @Test
     void deveRecusarTituloAcimaDoLimite() throws Exception {
         mockMvc.perform(post("/api/textos")
-                .requestAttr("idUsuario", 1L)
+                .sessionAttr(AutenticacaoController.USUARIO_ID, 1L)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"texto\":\"Original\",\"titulo\":\"" + "a".repeat(181) + "\"}"))
                 .andExpect(status().isBadRequest());
@@ -209,7 +210,7 @@ class TextoControllerTests {
                 .thenThrow(new SQLException("detalhe interno"));
 
         mockMvc.perform(post("/api/textos")
-                .requestAttr("idUsuario", 1L)
+                .sessionAttr(AutenticacaoController.USUARIO_ID, 1L)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"texto\":\"Original\"}"))
                 .andExpect(status().isServiceUnavailable())

@@ -14,7 +14,7 @@ import jakarta.validation.Valid;
 @RequestMapping("/api/auth")
 
 public class AutenticacaoController {
-    private static final String USUARIO_ID = "usuarioId";
+    static final String USUARIO_ID = "usuarioId";
     private final AutenticacaoService autenticacao;
 
     public AutenticacaoController(AutenticacaoService autenticacao) {

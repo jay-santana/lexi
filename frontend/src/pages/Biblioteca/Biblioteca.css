@@ -36,10 +36,31 @@
   text-align: left;
 }
 
+.biblioteca-topbar__account {
+  color: var(--text-primary);
+  font-size: 0.875rem;
+  text-decoration: underline;
+  overflow-wrap: anywhere;
+}
+
 .biblioteca-topbar__right {
   display: flex;
   align-items: center;
   gap: 0.65rem;
+}
+
+.biblioteca-topbar__logout {
+  flex-shrink: 0;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-pill);
+  background-color: #fff;
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.biblioteca-topbar__logout:disabled {
+  opacity: 0.65;
 }
 
 .biblioteca-search {

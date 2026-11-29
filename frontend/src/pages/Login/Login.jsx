@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
-import api from "../../services/api";
+import { Link, useNavigate } from "react-router-dom";
+import { fetchSession, loginUser, logoutUser } from "../../services/authService";
 import "./Login.css";
 
 export default function Login() {
+  const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
   const [usuario, setUsuario] = useState(null);
@@ -11,9 +12,9 @@ export default function Login() {
   const [ocupado, setOcupado] = useState(false);
 
   useEffect(() => {
-    api.get("/auth/sessao", { withCredentials: true })
-      .then(({ data }) => setUsuario(data))
-      .catch(() => {});
+    const controller = new AbortController();
+    fetchSession(controller.signal).then(setUsuario).catch(() => {});
+    return () => controller.abort();
   }, []);
 
   async function entrar(evento) {
@@ -21,9 +22,9 @@ export default function Login() {
     setOcupado(true);
     setMensagem("");
     try {
-      const { data } = await api.post("/auth/login", { email, senha }, { withCredentials: true });
-      setUsuario(data);
-      setSenha("");
+      await loginUser({ email, password: senha });
+      // Abre a Biblioteca após o servidor criar a sessão.
+      navigate("/biblioteca", { replace: true });
     } catch (erro) {
       setMensagem(erro.response?.status === 401
         ? "E-mail ou senha inválidos."
@@ -38,7 +39,7 @@ export default function Login() {
   async function sair() {
     setOcupado(true);
     try {
-      await api.post("/auth/logout", null, { withCredentials: true });
+      await logoutUser();
       setUsuario(null);
       setMensagem("Sessão encerrada.");
     } catch {
@@ -52,12 +53,13 @@ export default function Login() {
     <main className="login-container">
       <section className="login-card">
         <Link to="/" className="login-voltar">← Voltar</Link>
-        <h1>Teste de login</h1>
+        <h1>{usuario ? "Minha conta" : "Entrar no Lexi"}</h1>
         {usuario ? (
           <>
-            <p>Login realizado com sucesso!</p>
             <p>Olá, <strong>{usuario.nome}</strong>.</p>
             <p>{usuario.email}</p>
+            <p>{usuario.email}</p>
+            <p><Link to="/biblioteca">Ir para minha Biblioteca</Link></p>
             <button type="button" onClick={sair} disabled={ocupado}>Sair</button>
           </>
         ) : (

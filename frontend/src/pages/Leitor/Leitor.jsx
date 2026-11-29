@@ -7,16 +7,56 @@ import FocusMask from "../../components/Leitor/FocusMask";
 import { SearchIcon, ChevronDownIcon } from "../../components/Icons/Icons";
 import { useReaderSettings } from "../../hooks/useReaderSettings";
 import { useTextToSpeech } from "../../hooks/useTextToSpeech";
-import { getText, setTextState } from "../../services/textService";
+import { fetchLibraryText, loadStoredTexts, saveStoredTexts } from "../../services/textService";
+import { INITIAL_LIBRARY_TEXTS } from "../../data/mockTexts";
 import "./Leitor.css";
 
 function Leitor() {
   const [params] = useSearchParams();
   const id = params.get("id");
 
-  if (!id || !/^[1-9][0-9]*$/.test(id)) {
-    return <main><p>Selecione um texto na Biblioteca.</p><Link to="/biblioteca">Abrir Biblioteca</Link></main>;
-  }
+  const idParam = searchParams.get("id");
+  const documentId = /^[1-9][0-9]*$/.test(idParam ?? "") ? idParam : null;
+  const [documentResult, setDocumentResult] = useState(null);
+
+  useEffect(() => {
+    if (!documentId) return;
+
+    // Abrir ou recarregar um documento consulta a API, inclusive após uma exclusão.
+    const controller = new AbortController();
+    fetchLibraryText(documentId, controller.signal)
+      .then((item) => setDocumentResult({ id: documentId, item }))
+      .catch((error) => {
+        if (!controller.signal.aborted) {
+          const message = error.response?.status === 404
+            ? "Documento não encontrado na Biblioteca."
+            : "Não foi possível carregar o documento.";
+          setDocumentResult({ id: documentId, message });
+        }
+      });
+    return () => controller.abort();
+  }, [documentId]);
+
+  const textItem = useMemo(() => {
+    // Usa o resultado somente se ele corresponder ao documento da URL atual.
+    if (documentId) {
+      const result = documentResult?.id === documentId ? documentResult : null;
+      return result?.item ?? {
+        id: documentId,
+        title: "Documento",
+        pages: [[result?.message ?? "Carregando documento…"]],
+      };
+    }
+    if (location.state?.textItem) {
+      return location.state.textItem;
+    }
+    const stored = loadStoredTexts();
+    if (idParam) {
+      const found = stored.find((t) => t.id === idParam);
+      if (found) return found;
+    }
+    return stored.find((t) => t.id === "alice-pais-maravilhas") || INITIAL_LIBRARY_TEXTS[0];
+  }, [location.state, idParam, documentId, documentResult]);
 
   return <Documento key={id} id={id} />;
 }
@@ -68,6 +108,16 @@ function Reader({ textItem }) {
     setCurrentPage(bounded);
     tts.selectPosition(0, 0);
 
+    // Somente textos locais têm progresso por página no armazenamento do navegador.
+    if (documentId) return;
+    const progressPct = Math.round(((bounded + 1) / pages.length) * 100);
+    const stored = loadStoredTexts();
+    const updated = stored.map((item) =>
+      item.id === textItem.id
+        ? { ...item, progress: progressPct, completed: progressPct >= 100 }
+        : item
+    );
+    saveStoredTexts(updated);
     if (bounded === pages.length - 1) {
       setTextState(textItem.id, "leitura", true).catch(() => {
         setProgressError("Não foi possível marcar o texto como lido.");

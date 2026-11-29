@@ -3,7 +3,7 @@ import { UploadCloudIcon } from "../Icons/Icons";
 import { useFileUpload } from "../../hooks/useFileUpload";
 import "./UploadDropzone.css";
 
-function UploadDropzone({ onTextImported }) {
+function UploadDropzone({ onTextImported, onFileImported }) {
   const fileInputRef = useRef(null);
   const [showPasteBox, setShowPasteBox] = useState(false);
   const [pasteTitle, setPasteTitle] = useState("");
@@ -17,7 +17,7 @@ function UploadDropzone({ onTextImported }) {
     isProcessing,
     processFile,
     importPastedText,
-  } = useFileUpload({ onTextImported });
+  } = useFileUpload({ onTextImported, onFileImported });
 
   const handleDragOver = (event) => {
     event.preventDefault();
@@ -48,6 +48,7 @@ function UploadDropzone({ onTextImported }) {
 
   const handlePasteSubmit = async (event) => {
     event.preventDefault();
+    if (isProcessing) return;
     const ok = await importPastedText(pasteContent, pasteTitle);
     if (ok) {
       setPasteTitle("");
@@ -133,7 +134,7 @@ function UploadDropzone({ onTextImported }) {
             required
           />
           <div className="upload-dropzone__paste-actions">
-            <button type="submit" disabled={isProcessing} className="upload-dropzone__paste-submit">
+            <button type="submit" className="upload-dropzone__paste-submit" disabled={isProcessing}>
               Adicionar à biblioteca
             </button>
           </div>

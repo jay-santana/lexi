@@ -14,6 +14,10 @@ import org.h2.jdbcx.JdbcDataSource;
 import org.h2.tools.RunScript;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+
+import com.lexi.model.FormatoDocumento;
 
 class TextoRepositoryTests {
 
@@ -170,6 +174,28 @@ class TextoRepositoryTests {
                 USUARIO_1, 999L).isEmpty());
 
         assertEquals(2, repository.listarTodos().size());
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = FormatoDocumento.class, names = {"PDF", "TXT"})
+    void deveExcluirDocumentoImportadoESuaSessaoSomenteParaODono(FormatoDocumento formato)
+            throws Exception {
+        // Simula o registro que a importação cria após extrair o conteúdo.
+        var documento = repository.salvar(
+                USUARIO_1, "Arquivo", "Conteúdo", formato, "arquivo." + formato.name());
+        assertTrue(repository.definirLeitura(USUARIO_1, documento.id(), true));
+
+        // Uma tentativa por outro usuário preserva o documento e a sessão de leitura.
+        assertFalse(repository.removerPorUsuario(USUARIO_2, documento.id()));
+        assertEquals(1, contar("documento"));
+        assertEquals(1, contar("sessao_leitura"));
+
+        // O dono remove o registro e os dados vinculados, sem deixar resultado na Biblioteca.
+        assertTrue(repository.removerPorUsuario(USUARIO_1, documento.id()));
+        assertTrue(repository.listarPorUsuario(USUARIO_1).isEmpty());
+        assertEquals(0, contar("documento"));
+        assertEquals(0, contar("sessao_leitura"));
+        assertFalse(repository.removerPorUsuario(USUARIO_1, documento.id()));
     }
 
     private int contar(String tabela) throws SQLException {

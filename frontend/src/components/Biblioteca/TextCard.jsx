@@ -10,6 +10,7 @@ function TextCard({
   onRemove,
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [removing, setRemoving] = useState(false);
 
   return (
     <article className={`text-card text-card--${item.accent || "teal"}`}>
@@ -25,6 +26,7 @@ function TextCard({
             onClick={() => setMenuOpen((prev) => !prev)}
             aria-label={`Opções para ${item.title}`}
             aria-expanded={menuOpen}
+            disabled={removing}
           >
             <MoreVerticalIcon size={18} />
           </button>
@@ -36,7 +38,7 @@ function TextCard({
                 role="menuitem"
                 className="text-card__dropdown-item"
                 onClick={() => {
-                  onToggleFavorite(item.id);
+                  onToggleFavorite(item);
                   setMenuOpen(false);
                 }}
               >
@@ -47,7 +49,7 @@ function TextCard({
                 role="menuitem"
                 className="text-card__dropdown-item"
                 onClick={() => {
-                  onToggleCompleted(item.id);
+                  onToggleCompleted(item);
                   setMenuOpen(false);
                 }}
               >
@@ -57,9 +59,15 @@ function TextCard({
                 type="button"
                 role="menuitem"
                 className="text-card__dropdown-item text-card__dropdown-item--danger"
-                onClick={() => {
-                  onRemove(item.id);
+                onClick={async () => {
+                  // Fecha o menu e bloqueia outra exclusão enquanto aguarda a resposta.
                   setMenuOpen(false);
+                  setRemoving(true);
+                  try {
+                    await onRemove(item.id);
+                  } finally {
+                    setRemoving(false);
+                  }
                 }}
               >
                 Remover

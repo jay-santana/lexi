@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import LibrarySidebar from "../../components/Biblioteca/LibrarySidebar";
 import UploadDropzone from "../../components/Biblioteca/UploadDropzone";
 import TextCard from "../../components/Biblioteca/TextCard";
@@ -10,6 +10,7 @@ import {
   ChevronDownIcon,
 } from "../../components/Icons/Icons";
 import { useLibrary } from "../../hooks/useLibrary";
+import { fetchSession, logoutUser } from "../../services/authService";
 import "./Biblioteca.css";
 
 const SECTION_TITLES = {
@@ -21,6 +22,24 @@ const SECTION_TITLES = {
 function Biblioteca() {
   const navigate = useNavigate();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [account, setAccount] = useState(undefined);
+  const [accountError, setAccountError] = useState("");
+  const [signingOut, setSigningOut] = useState(false);
+  const mode = account ? "account" : account === null ? "guest" : "pending";
+
+  useEffect(() => {
+    // Exibe apenas a conta confirmada pelo servidor para esta sessão.
+    const controller = new AbortController();
+    fetchSession(controller.signal).then(setAccount).catch((error) => {
+      if (controller.signal.aborted) return;
+      if (error.response?.status === 401) {
+        setAccount(null);
+      } else {
+        setAccountError("Não foi possível verificar sua sessão. Recarregue a página.");
+      }
+    });
+    return () => controller.abort();
+  }, []);
 
   const {
     filteredTexts,
@@ -31,14 +50,30 @@ function Biblioteca() {
     sortBy,
     setSortBy,
     addText,
+    addDocument,
+    libraryError,
     toggleFavorite,
     toggleCompleted,
     removeText,
-  } = useLibrary();
+  } = useLibrary(mode);
+
+  async function handleLogout() {
+    setSigningOut(true);
+    setAccountError("");
+    try {
+      // A navegação descarta os cartões da conta ao fechar a Biblioteca.
+      await logoutUser();
+      navigate("/login", { replace: true });
+    } catch {
+      setAccountError("Não foi possível sair da conta. Tente novamente.");
+      setSigningOut(false);
+    }
+  }
 
   const handleOpenReader = (item) => {
     navigate(`/leitor?id=${encodeURIComponent(item.id)}`, {
-      state: { textItem: item },
+      // Para documentos da API, o leitor busca o conteúdo pelo ID.
+      state: typeof item.id === "string" ? { textItem: item } : null,
     });
   };
 
@@ -62,10 +97,27 @@ function Biblioteca() {
             >
               <MenuIcon size={20} />
             </button>
-            <h1 className="biblioteca-topbar__title">Minha Biblioteca</h1>
+            <div>
+              <h1 className="biblioteca-topbar__title">Minha Biblioteca</h1>
+              {mode !== "pending" && (
+                <Link to="/login" className="biblioteca-topbar__account">
+                  {account ? `Minha conta · ${account.nome}` : "Entrar"}
+                </Link>
+              )}
+            </div>
           </div>
 
           <div className="biblioteca-topbar__right">
+            {account && (
+              <button
+                type="button"
+                className="biblioteca-topbar__logout"
+                onClick={handleLogout}
+                disabled={signingOut}
+              >
+                {signingOut ? "Saindo…" : "Sair"}
+              </button>
+            )}
             <div className="biblioteca-search">
               <input
                 type="search"
@@ -100,7 +152,11 @@ function Biblioteca() {
         </header>
 
         <main className="biblioteca-content">
-          <UploadDropzone onTextImported={addText} />
+          {accountError && <p role="alert">{accountError}</p>}
+          {mode === "pending" && !accountError && <p role="status">Verificando sua sessão…</p>}
+          {mode !== "pending" && (
+            <UploadDropzone onTextImported={addText} onFileImported={addDocument} />
+          )}
 
           <section className="biblioteca-list-section" aria-labelledby="section-texts-heading">
             <div className="biblioteca-list-header">
@@ -128,7 +184,9 @@ function Biblioteca() {
               </label>
             </div>
 
-            {filteredTexts.length === 0 ? (
+            {libraryError && <p role="alert">{libraryError}</p>}
+
+            {mode === "pending" ? null : filteredTexts.length === 0 ? (
               <div className="biblioteca-empty">
                 <p>Nenhum texto encontrado para este filtro.</p>
               </div>

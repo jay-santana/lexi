@@ -1,4 +1,5 @@
 import { useState, useCallback } from "react";
+import { uploadLibraryFile } from "../services/textService";
 
 const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
 const ALLOWED_EXTENSIONS = [".txt", ".pdf"];
@@ -8,39 +9,7 @@ function getFileExtension(fileName = "") {
   return idx !== -1 ? fileName.slice(idx).toLowerCase() : "";
 }
 
-function stripExtension(fileName = "") {
-  const idx = fileName.lastIndexOf(".");
-  return idx !== -1 ? fileName.slice(0, idx) : fileName;
-}
-
-/**
- * Extrai texto legível simples de arquivos PDF pesquisáveis no navegador
- * (quando o fluxo de texto não está comprimido) ou retorna texto orientativo
- * pronto para extração completa via API RESTful.
- */
-async function readPdfFallbackText(file) {
-  try {
-    const buffer = await file.arrayBuffer();
-    const decoder = new TextDecoder("latin1");
-    const raw = decoder.decode(buffer);
-    const matches = raw.match(/\(([^()\\]{4,200})\)/g) || [];
-    const extracted = matches
-      .map((m) => m.slice(1, -1).replace(/[^\x20-\x7EÀ-ÿ]/g, " ").trim())
-      .filter((s) => s.length > 3 && /[a-zA-ZÀ-ÿ]/.test(s))
-      .slice(0, 60)
-      .join(" ");
-
-    if (extracted.length > 40) {
-      return extracted;
-    }
-  } catch {
-    // Segue para fallback limpo
-  }
-
-  return `Documento PDF "${file.name}" importado com sucesso para a sua biblioteca Lexi. Este texto está pronto para leitura acessível com fonte adaptável, espaçamento confortável, máscara de foco e suporte auditivo sincronizado. Assim que a API de extração de PDF estiver conectada, todo o conteúdo pesquisável das páginas será carregado automaticamente aqui.`;
-}
-
-export function useFileUpload({ onTextImported }) {
+export function useFileUpload({ onTextImported, onFileImported }) {
   const [isDragging, setIsDragging] = useState(false);
   const [feedback, setFeedback] = useState(null); // { type: "error" | "success", message: string }
   const [isProcessing, setIsProcessing] = useState(false);
@@ -84,43 +53,29 @@ export function useFileUpload({ onTextImported }) {
       setFeedback(null);
 
       try {
-        const ext = getFileExtension(file.name);
-        let content = "";
-
-        if (ext === ".txt" || file.type === "text/plain") {
-          content = await file.text();
-        } else {
-          content = await readPdfFallbackText(file);
-        }
-
-        if (!content || !content.trim()) {
-          setFeedback({
-            type: "error",
-            message: "Não foi possível ler o conteúdo de texto deste arquivo.",
-          });
-          return;
-        }
-
-        const title = stripExtension(file.name) || "Novo texto";
-        onTextImported({ title, rawText: content });
+        // Adiciona o cartão somente quando a API devolver o documento salvo.
+        const document = await uploadLibraryFile(file);
+        onFileImported(document);
         setFeedback({
           type: "success",
-          message: `"${title}" foi adicionado à sua biblioteca.`,
+          message: `"${document.title}" foi adicionado à sua biblioteca.`,
         });
-      } catch {
+      } catch (error) {
         setFeedback({
           type: "error",
-          message: "Ocorreu um erro ao ler o arquivo. Tente novamente.",
+          message: error.response?.status === 401
+            ? "Entre na sua conta para enviar arquivos."
+            : error.response?.data?.detail || "Não foi possível importar o arquivo.",
         });
       } finally {
         setIsProcessing(false);
       }
     },
-    [validateFile, onTextImported]
+    [validateFile, onFileImported]
   );
 
   const importPastedText = useCallback(
-    (rawText, customTitle) => {
+    async (rawText, customTitle) => {
       const trimmed = rawText.trim();
       if (!trimmed) {
         setFeedback({
@@ -136,12 +91,27 @@ export function useFileUpload({ onTextImported }) {
         (firstLine.length >= 42 ? `${firstLine}...` : firstLine) ||
         "Texto colado";
 
-      onTextImported({ title, rawText: trimmed });
-      setFeedback({
-        type: "success",
-        message: `"${title}" foi adicionado à sua biblioteca.`,
-      });
-      return true;
+      setIsProcessing(true);
+      setFeedback(null);
+      try {
+        // Aguarda a gravação na conta antes de limpar o texto informado.
+        const document = await onTextImported({ title, rawText: trimmed });
+        setFeedback({
+          type: "success",
+          message: `"${document.title}" foi adicionado à sua biblioteca.`,
+        });
+        return true;
+      } catch (error) {
+        setFeedback({
+          type: "error",
+          message: error.response?.status === 401
+            ? "Sua sessão expirou. Entre novamente para salvar o texto."
+            : error.response?.data?.detail || "Não foi possível salvar o texto.",
+        });
+        return false;
+      } finally {
+        setIsProcessing(false);
+      }
     },
     [onTextImported]
   );

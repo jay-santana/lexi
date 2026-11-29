@@ -226,6 +226,8 @@ public class TextoRepository {
         }
     }
 
+    // O upload guarda o conteúdo extraído e o nome original nesta linha do banco.
+    // A exclusão também remove os dados vinculados pelas chaves com ON DELETE CASCADE.
     public boolean removerPorUsuario(long idUsuario, long idDocumento) throws SQLException {
         try (Connection connection = dataSource.getConnection();
                 PreparedStatement delete = connection.prepareStatement(

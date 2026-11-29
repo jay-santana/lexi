@@ -1,63 +1,26 @@
 import api from "./api";
 
-/**
- * Serviço de autenticação preparado para integração futura com API RESTful.
- * Enquanto o backend não estiver conectado, utiliza persistência local simulada.
- */
-const AUTH_STORAGE_KEY = "lexi_user_session";
-
 export async function loginUser({ email, password }) {
-  try {
-    const response = await api.post("/auth/login", { email, password });
-    const session = response.data;
-    localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(session));
-    return session;
-  } catch {
-    // Fallback local para demonstração sem backend ativo
-    const mockSession = {
-      user: {
-        name: email.split("@")[0] || "Estudante",
-        email,
-      },
-      token: "mock-jwt-token",
-    };
-    localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(mockSession));
-    return mockSession;
-  }
+  // O servidor cria a sessão usada ao listar, enviar e excluir arquivos.
+  const { data } = await api.post("/auth/login", { email, senha: password }, {
+    withCredentials: true,
+  });
+  return data;
 }
 
 export async function registerUser({ name, email, password }) {
-  try {
-    const response = await api.post("/auth/register", {
-      name,
-      email,
-      password,
-    });
-    const session = response.data;
-    localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(session));
-    return session;
-  } catch {
-    const mockSession = {
-      user: {
-        name,
-        email,
-      },
-      token: "mock-jwt-token",
-    };
-    localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(mockSession));
-    return mockSession;
-  }
+  // O cadastro cria a conta e o login abre a sessão para acessar a Biblioteca.
+  await api.post("/usuarios", { nome: name, email, senha: password });
+  return loginUser({ email, password });
 }
 
-export function getStoredSession() {
-  try {
-    const raw = localStorage.getItem(AUTH_STORAGE_KEY);
-    return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
-  }
+export async function fetchSession(signal) {
+  // O cookie identifica a conta ativa mesmo depois de recarregar a página.
+  const { data } = await api.get("/auth/sessao", { withCredentials: true, signal });
+  return data;
 }
 
-export function clearSession() {
-  localStorage.removeItem(AUTH_STORAGE_KEY);
+export async function logoutUser() {
+  // Encerra a sessão no servidor antes de sair da área da conta.
+  await api.post("/auth/logout", null, { withCredentials: true });
 }

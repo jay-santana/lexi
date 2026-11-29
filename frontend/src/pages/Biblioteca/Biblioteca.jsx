@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useOutletContext } from "react-router-dom";
 import LibrarySidebar from "../../components/Biblioteca/LibrarySidebar";
 import UploadDropzone from "../../components/Biblioteca/UploadDropzone";
 import TextCard from "../../components/Biblioteca/TextCard";
@@ -20,6 +20,8 @@ const SECTION_TITLES = {
 
 function Biblioteca() {
   const navigate = useNavigate();
+  const { user, logout } = useOutletContext();
+  const [logoutError, setLogoutError] = useState("");
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const {
@@ -31,16 +33,25 @@ function Biblioteca() {
     sortBy,
     setSortBy,
     addText,
-    toggleFavorite,
-    toggleCompleted,
+    updateText,
+    loading,
+    error,
+    pendingId,
     removeText,
   } = useLibrary();
 
   const handleOpenReader = (item) => {
-    navigate(`/leitor?id=${encodeURIComponent(item.id)}`, {
-      state: { textItem: item },
-    });
+    navigate(`/leitor?id=${encodeURIComponent(item.id)}`);
   };
+
+  async function handleLogout() {
+    setLogoutError("");
+    try {
+      await logout();
+    } catch {
+      setLogoutError("Não foi possível encerrar a sessão. Tente novamente.");
+    }
+  }
 
   return (
     <div className="biblioteca-layout">
@@ -66,6 +77,8 @@ function Biblioteca() {
           </div>
 
           <div className="biblioteca-topbar__right">
+            <span>{user.nome}</span>
+            <button type="button" onClick={handleLogout}>Sair</button>
             <div className="biblioteca-search">
               <input
                 type="search"
@@ -100,7 +113,8 @@ function Biblioteca() {
         </header>
 
         <main className="biblioteca-content">
-          <UploadDropzone onTextImported={addText} />
+          {logoutError && <p role="alert">{logoutError}</p>}
+          {!loading && <UploadDropzone onTextImported={addText} />}
 
           <section className="biblioteca-list-section" aria-labelledby="section-texts-heading">
             <div className="biblioteca-list-header">
@@ -128,7 +142,10 @@ function Biblioteca() {
               </label>
             </div>
 
-            {filteredTexts.length === 0 ? (
+            {error && <p role="alert">{error}</p>}
+            {loading ? (
+              <p role="status">Carregando seus textos…</p>
+            ) : filteredTexts.length === 0 ? (
               <div className="biblioteca-empty">
                 <p>Nenhum texto encontrado para este filtro.</p>
               </div>
@@ -139,8 +156,9 @@ function Biblioteca() {
                     key={item.id}
                     item={item}
                     onOpenReader={handleOpenReader}
-                    onToggleFavorite={toggleFavorite}
-                    onToggleCompleted={toggleCompleted}
+                    busy={pendingId !== null}
+                    onToggleFavorite={() => updateText(item, "favorito")}
+                    onToggleCompleted={() => updateText(item, "leitura")}
                     onRemove={removeText}
                   />
                 ))}

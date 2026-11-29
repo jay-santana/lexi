@@ -46,9 +46,9 @@ function UploadDropzone({ onTextImported }) {
     event.target.value = "";
   };
 
-  const handlePasteSubmit = (event) => {
+  const handlePasteSubmit = async (event) => {
     event.preventDefault();
-    const ok = importPastedText(pasteContent, pasteTitle);
+    const ok = await importPastedText(pasteContent, pasteTitle);
     if (ok) {
       setPasteTitle("");
       setPasteContent("");
@@ -115,6 +115,8 @@ function UploadDropzone({ onTextImported }) {
             type="text"
             className="upload-dropzone__paste-input"
             placeholder="Título do texto (opcional)"
+            maxLength={180}
+            disabled={isProcessing}
             value={pasteTitle}
             onChange={(e) => setPasteTitle(e.target.value)}
             aria-label="Título do texto colado"
@@ -123,13 +125,15 @@ function UploadDropzone({ onTextImported }) {
             className="upload-dropzone__paste-textarea"
             rows={4}
             placeholder="Cole ou digite seu texto aqui..."
+            maxLength={50000}
+            disabled={isProcessing}
             value={pasteContent}
             onChange={(e) => setPasteContent(e.target.value)}
             aria-label="Conteúdo do texto colado"
             required
           />
           <div className="upload-dropzone__paste-actions">
-            <button type="submit" className="upload-dropzone__paste-submit">
+            <button type="submit" disabled={isProcessing} className="upload-dropzone__paste-submit">
               Adicionar à biblioteca
             </button>
           </div>

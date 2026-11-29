@@ -1,42 +1,37 @@
 import api from "./api";
-import { INITIAL_LIBRARY_TEXTS } from "../data/mockTexts";
 
-const LIBRARY_STORAGE_KEY = "lexi_library_texts_v1";
-
-/**
- * Serviço de textos preparado para integração futura com API RESTful.
- */
-export function loadStoredTexts() {
-  try {
-    const raw = localStorage.getItem(LIBRARY_STORAGE_KEY);
-    if (!raw) return INITIAL_LIBRARY_TEXTS;
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) && parsed.length > 0
-      ? parsed
-      : INITIAL_LIBRARY_TEXTS;
-  } catch {
-    return INITIAL_LIBRARY_TEXTS;
-  }
+export async function listTexts() {
+  const { data } = await api.get("/textos");
+  return data;
 }
 
-export function saveStoredTexts(texts) {
-  try {
-    localStorage.setItem(LIBRARY_STORAGE_KEY, JSON.stringify(texts));
-  } catch {
-    // Ignora erros de cota do storage
-  }
+export async function getText(id) {
+  const { data } = await api.get(`/textos/${id}`);
+  return { id: data.id, title: data.titulo, pages: splitRawTextIntoPages(data.texto) };
 }
 
-export async function fetchTextsFromApi() {
-  try {
-    const response = await api.get("/texts");
-    if (Array.isArray(response.data) && response.data.length > 0) {
-      return response.data;
-    }
-  } catch {
-    // Fallback para dados locais
-  }
-  return loadStoredTexts();
+export async function saveText({ title, rawText }) {
+  const { data } = await api.post("/textos", { titulo: title, texto: rawText });
+  return data;
+}
+
+export async function uploadFile(file) {
+  const form = new FormData();
+  form.append("arquivo", file);
+  const { data } = await api.post("/textos/arquivos", form);
+  return data;
+}
+
+export function setTextState(id, field, active) {
+  return api.put(`/textos/${id}/${field}`, { ativo: active });
+}
+
+export function deleteText(id) {
+  return api.delete(`/textos/${id}`);
+}
+
+export function fileDownloadUrl(id) {
+  return api.getUri({ url: `/textos/${id}/arquivo` });
 }
 
 export function splitRawTextIntoPages(rawText, sentencesPerPage = 5) {

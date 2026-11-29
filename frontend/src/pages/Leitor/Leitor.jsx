@@ -1,42 +1,53 @@
-import { useState, useMemo, useEffect } from "react";
-import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { useState, useEffect } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import Logo from "../../components/Logo/Logo";
-import AuthModal from "../../components/AuthModal/AuthModal";
 import ReaderToolbar from "../../components/Leitor/ReaderToolbar";
 import ReaderFooterBar from "../../components/Leitor/ReaderFooterBar";
 import FocusMask from "../../components/Leitor/FocusMask";
 import { SearchIcon, ChevronDownIcon } from "../../components/Icons/Icons";
 import { useReaderSettings } from "../../hooks/useReaderSettings";
 import { useTextToSpeech } from "../../hooks/useTextToSpeech";
-import { loadStoredTexts, saveStoredTexts } from "../../services/textService";
-import { INITIAL_LIBRARY_TEXTS } from "../../data/mockTexts";
+import { getText, setTextState } from "../../services/textService";
 import "./Leitor.css";
 
 function Leitor() {
-  const location = useLocation();
-  const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
-  const [authModalMode, setAuthModalMode] = useState(null);
+  const [params] = useSearchParams();
+  const id = params.get("id");
 
-  const textItem = useMemo(() => {
-    if (location.state?.textItem) {
-      return location.state.textItem;
-    }
-    const idParam = searchParams.get("id");
-    const stored = loadStoredTexts();
-    if (idParam) {
-      const found = stored.find((t) => t.id === idParam);
-      if (found) return found;
-    }
-    return stored.find((t) => t.id === "alice-pais-maravilhas") || INITIAL_LIBRARY_TEXTS[0];
-  }, [location.state, searchParams]);
+  if (!id || !/^[1-9][0-9]*$/.test(id)) {
+    return <main><p>Selecione um texto na Biblioteca.</p><Link to="/biblioteca">Abrir Biblioteca</Link></main>;
+  }
 
-  const pages = textItem.pages?.length ? textItem.pages : [["Texto indisponível."]];
-  const [currentPage, setCurrentPage] = useState(0);
+  return <Documento key={id} id={id} />;
+}
+
+function Documento({ id }) {
+  const [textItem, setTextItem] = useState(null);
+  const [error, setError] = useState("");
 
   useEffect(() => {
-    setCurrentPage(0);
-  }, [textItem.id]);
+    let active = true;
+    getText(id)
+      .then((item) => { if (active) setTextItem(item); })
+      .catch((error) => {
+        if (active) setError(error.response?.data?.detail || "Não foi possível abrir o texto.");
+      });
+    return () => { active = false; };
+  }, [id]);
+
+  if (error) {
+    return <main><p role="alert">{error}</p><Link to="/biblioteca">Voltar à Biblioteca</Link></main>;
+  }
+  if (!textItem) return <p role="status">Carregando texto…</p>;
+
+  return <Reader textItem={textItem} />;
+}
+
+function Reader({ textItem }) {
+  const navigate = useNavigate();
+  const { pages } = textItem;
+  const [currentPage, setCurrentPage] = useState(0);
+  const [progressError, setProgressError] = useState("");
 
   const currentSentences = pages[currentPage] || pages[0];
 
@@ -57,15 +68,11 @@ function Leitor() {
     setCurrentPage(bounded);
     tts.selectPosition(0, 0);
 
-    // Atualiza progresso persistido na biblioteca
-    const progressPct = Math.round(((bounded + 1) / pages.length) * 100);
-    const stored = loadStoredTexts();
-    const updated = stored.map((item) =>
-      item.id === textItem.id
-        ? { ...item, progress: progressPct, completed: progressPct >= 100 }
-        : item
-    );
-    saveStoredTexts(updated);
+    if (bounded === pages.length - 1) {
+      setTextState(textItem.id, "leitura", true).catch(() => {
+        setProgressError("Não foi possível marcar o texto como lido.");
+      });
+    }
   };
 
   return (
@@ -112,18 +119,12 @@ function Leitor() {
               <SearchIcon size={19} />
             </button>
 
-            <button
-              type="button"
-              className="leitor-login-btn"
-              onClick={() => setAuthModalMode("login")}
-            >
-              Entrar
-            </button>
           </div>
         </div>
       </header>
 
       <main className="leitor-main">
+        {progressError && <p role="alert">{progressError}</p>}
         <ReaderToolbar
           settings={settings}
           onUpdateSetting={updateSetting}
@@ -213,15 +214,6 @@ function Leitor() {
         <p>© 2024 Lexi Education. All rights reserved.</p>
       </footer>
 
-      <AuthModal
-        mode={authModalMode}
-        onClose={() => setAuthModalMode(null)}
-        onSwitchMode={(nextMode) => setAuthModalMode(nextMode)}
-        onSuccess={() => {
-          setAuthModalMode(null);
-          navigate("/biblioteca");
-        }}
-      />
     </div>
   );
 }

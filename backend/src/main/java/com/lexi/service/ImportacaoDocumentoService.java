@@ -5,6 +5,7 @@ import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.sql.SQLException;
 import java.util.Locale;
+import java.util.Optional;
 
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.text.PDFTextStripper;
@@ -13,6 +14,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.lexi.dto.ArquivoDocumento;
 import com.lexi.dto.TextoLivreResponse;
 import com.lexi.model.FormatoDocumento;
 import com.lexi.repository.TextoRepository;
@@ -32,7 +34,7 @@ public class ImportacaoDocumentoService {
         }
 
         String nome = caminho.replace('\\', '/');
-        nome = nome.substring(nome.lastIndexOf('/') + 1);
+        nome = nome.substring(nome.lastIndexOf('/') + 1).replaceAll("[\\p{Cntrl}]", "_");
         int ponto = nome.lastIndexOf('.');
         String extensao = ponto < 0 ? "" : nome.substring(ponto + 1).toLowerCase(Locale.ROOT);
         FormatoDocumento formato = switch (extensao) {
@@ -42,8 +44,9 @@ public class ImportacaoDocumentoService {
         };
 
         String texto;
+        byte[] dados;
         try {
-            byte[] dados = arquivo.getBytes();
+            dados = arquivo.getBytes();
             texto = switch (formato) {
                 case TXT -> lerTxt(dados);
                 case PDF -> lerPdf(dados);
@@ -60,7 +63,12 @@ public class ImportacaoDocumentoService {
 
         String titulo = nome.substring(0, ponto).strip();
         return repository.salvar(idUsuario, limitar(titulo.isEmpty() ? "Documento" : titulo, 180),
-                texto, formato, limitar(nome, 255));
+                texto, formato, limitar(nome, 255), dados);
+    }
+
+    public Optional<ArquivoDocumento> buscarArquivoPorUsuario(long idUsuario, long idDocumento)
+            throws SQLException {
+        return repository.buscarArquivoPorUsuario(idUsuario, idDocumento);
     }
 
     private String lerTxt(byte[] dados) throws IOException {

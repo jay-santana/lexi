@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { DocumentIcon, MoreVerticalIcon } from "../Icons/Icons";
+import { fileDownloadUrl } from "../../services/textService";
 import "./TextCard.css";
 
 function TextCard({
   item,
+  busy,
   onOpenReader,
   onToggleFavorite,
   onToggleCompleted,
@@ -25,6 +27,7 @@ function TextCard({
             onClick={() => setMenuOpen((prev) => !prev)}
             aria-label={`Opções para ${item.title}`}
             aria-expanded={menuOpen}
+            disabled={busy}
           >
             <MoreVerticalIcon size={18} />
           </button>
@@ -34,6 +37,7 @@ function TextCard({
               <button
                 type="button"
                 role="menuitem"
+                disabled={busy}
                 className="text-card__dropdown-item"
                 onClick={() => {
                   onToggleFavorite(item.id);
@@ -45,6 +49,7 @@ function TextCard({
               <button
                 type="button"
                 role="menuitem"
+                disabled={busy}
                 className="text-card__dropdown-item"
                 onClick={() => {
                   onToggleCompleted(item.id);
@@ -56,6 +61,7 @@ function TextCard({
               <button
                 type="button"
                 role="menuitem"
+                disabled={busy}
                 className="text-card__dropdown-item text-card__dropdown-item--danger"
                 onClick={() => {
                   onRemove(item.id);
@@ -70,6 +76,7 @@ function TextCard({
       </div>
 
       <h3 className="text-card__title">{item.title}</h3>
+      {item.hasFile && <a href={fileDownloadUrl(item.id)}>Baixar arquivo original</a>}
 
       <div className="text-card__progress-wrap">
         <span className="text-card__progress-label">{item.progress}% lido</span>

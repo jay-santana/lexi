@@ -1,7 +1,9 @@
 import api from "./api";
-import { INITIAL_LIBRARY_TEXTS } from "../data/mockTexts";
 
-const LIBRARY_STORAGE_KEY = "lexi_library_texts_v1";
+export async function listTexts() {
+  const { data } = await api.get("/textos");
+  return data;
+}
 
 export function loadStoredTexts() {
   try {
@@ -14,14 +16,14 @@ export function loadStoredTexts() {
   } catch {
     return INITIAL_LIBRARY_TEXTS;
   }
+export async function getText(id) {
+  const { data } = await api.get(`/textos/${id}`);
+  return { id: data.id, title: data.titulo, pages: splitRawTextIntoPages(data.texto) };
 }
 
-export function saveStoredTexts(texts) {
-  try {
-    localStorage.setItem(LIBRARY_STORAGE_KEY, JSON.stringify(texts));
-  } catch {
-    // Ignora erros de cota do storage
-  }
+export async function saveText({ title, rawText }) {
+  const { data } = await api.post("/textos", { titulo: title, texto: rawText });
+  return data;
 }
 
 // Normaliza o resumo da API para o formato que os cartões já usam.
@@ -72,6 +74,8 @@ export async function deleteLibraryText(id) {
 export async function updateLibraryTextState(id, field, active) {
   // Mantém favoritos e leituras dos documentos da API após recarregar a página.
   await api.put(`/textos/${id}/${field}`, { ativo: active }, session);
+export function fileDownloadUrl(id) {
+  return api.getUri({ url: `/textos/${id}/arquivo` });
 }
 
 export function splitRawTextIntoPages(rawText, sentencesPerPage = 5) {

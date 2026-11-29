@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import Logo from "../../components/Logo/Logo";
 import AuthModal from "../../components/AuthModal/AuthModal";
 import {
@@ -13,11 +13,14 @@ import "./Landing.css";
 
 function Landing() {
   const navigate = useNavigate();
-  const [authModalMode, setAuthModalMode] = useState(null); // null | "login" | "register"
+  const location = useLocation();
+  const [authModalMode, setAuthModalMode] = useState(
+    location.pathname === "/login" ? "login" : null
+  );
 
   const handleAuthSuccess = () => {
     setAuthModalMode(null);
-    navigate("/biblioteca");
+    navigate(location.state?.returnTo || "/biblioteca", { replace: true });
   };
 
   return (

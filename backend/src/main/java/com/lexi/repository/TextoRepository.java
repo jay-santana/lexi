@@ -14,6 +14,7 @@ import javax.sql.DataSource;
 
 import org.springframework.stereotype.Repository;
 
+import com.lexi.dto.ArquivoDocumento;
 import com.lexi.dto.TextoLivreResponse;
 import com.lexi.dto.TextoResumoResponse;
 import com.lexi.model.FormatoDocumento;
@@ -23,7 +24,8 @@ public class TextoRepository {
 
     private static final String RESUMOS = """
             SELECT d.id_documento, d.titulo, d.data_adicao, d.favorito,
-                   COALESCE(s.leitura_concluida, FALSE) AS lido
+                   COALESCE(s.leitura_concluida, FALSE) AS lido,
+                   d.arquivo_original IS NOT NULL AS tem_arquivo
             FROM documento d
             LEFT JOIN sessao_leitura s ON s.id_sessao = (
                 SELECT MAX(sl.id_sessao) FROM sessao_leitura sl
@@ -40,11 +42,11 @@ public class TextoRepository {
 
     public TextoLivreResponse salvar(
             long idUsuario, String titulo, String texto) throws SQLException {
-        return salvar(idUsuario, titulo, texto, FormatoDocumento.DIGITADO, null);
+        return salvar(idUsuario, titulo, texto, FormatoDocumento.DIGITADO, null, null);
     }
 
     public TextoLivreResponse salvar(long idUsuario, String titulo, String texto,
-            FormatoDocumento formato, String nomeArquivo) throws SQLException {
+            FormatoDocumento formato, String nomeArquivo, byte[] arquivoOriginal) throws SQLException {
         try (Connection connection = dataSource.getConnection()) {
             connection.setAutoCommit(false);
 
@@ -80,8 +82,8 @@ public class TextoRepository {
                 try (PreparedStatement statement = connection.prepareStatement("""
                         INSERT INTO documento
                             (id_usuario, id_categoria, titulo,
-                             conteudo_textual, formato_original, nome_arquivo_original)
-                        VALUES (?, ?, ?, ?, ?, ?)
+                             conteudo_textual, formato_original, nome_arquivo_original, arquivo_original)
+                        VALUES (?, ?, ?, ?, ?, ?, ?)
                         """, Statement.RETURN_GENERATED_KEYS)) {
 
                     statement.setLong(1, idUsuario);
@@ -90,6 +92,8 @@ public class TextoRepository {
                     statement.setString(4, texto);
                     statement.setString(5, formato.name());
                     statement.setString(6, nomeArquivo);
+                    // O arquivo original e o texto extraído são salvos na mesma transação.
+                    statement.setBytes(7, arquivoOriginal);
 
                     statement.executeUpdate();
 
@@ -264,12 +268,37 @@ public class TextoRepository {
                             result.getString("titulo"),
                             result.getTimestamp("data_adicao").toLocalDateTime(),
                             result.getBoolean("favorito"),
-                            result.getBoolean("lido")));
+                            result.getBoolean("lido"),
+                            result.getBoolean("tem_arquivo")));
                 }
             }
         }
 
         return textos;
+    }
+
+    public Optional<ArquivoDocumento> buscarArquivoPorUsuario(long idUsuario, long idDocumento)
+            throws SQLException {
+        // A consulta filtra pelo dono antes de carregar os bytes do arquivo.
+        try (Connection connection = dataSource.getConnection();
+                PreparedStatement statement = connection.prepareStatement("""
+                        SELECT nome_arquivo_original, formato_original, arquivo_original
+                        FROM documento
+                        WHERE id_documento = ? AND id_usuario = ? AND arquivo_original IS NOT NULL
+                        """)) {
+            statement.setLong(1, idDocumento);
+            statement.setLong(2, idUsuario);
+
+            try (ResultSet result = statement.executeQuery()) {
+                if (!result.next()) {
+                    return Optional.empty();
+                }
+                return Optional.of(new ArquivoDocumento(
+                        result.getString("nome_arquivo_original"),
+                        FormatoDocumento.valueOf(result.getString("formato_original")),
+                        result.getBytes("arquivo_original")));
+            }
+        }
     }
 
     public Optional<TextoLivreResponse> buscarPorUsuario(

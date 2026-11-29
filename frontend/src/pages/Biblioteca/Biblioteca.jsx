@@ -21,6 +21,8 @@ const SECTION_TITLES = {
 
 function Biblioteca() {
   const navigate = useNavigate();
+  const { user, logout } = useOutletContext();
+  const [logoutError, setLogoutError] = useState("");
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [account, setAccount] = useState(undefined);
   const [accountError, setAccountError] = useState("");
@@ -54,6 +56,10 @@ function Biblioteca() {
     libraryError,
     toggleFavorite,
     toggleCompleted,
+    updateText,
+    loading,
+    error,
+    pendingId,
     removeText,
   } = useLibrary(mode);
 
@@ -76,6 +82,15 @@ function Biblioteca() {
       state: typeof item.id === "string" ? { textItem: item } : null,
     });
   };
+
+  async function handleLogout() {
+    setLogoutError("");
+    try {
+      await logout();
+    } catch {
+      setLogoutError("Não foi possível encerrar a sessão. Tente novamente.");
+    }
+  }
 
   return (
     <div className="biblioteca-layout">
@@ -118,6 +133,7 @@ function Biblioteca() {
                 {signingOut ? "Saindo…" : "Sair"}
               </button>
             )}
+            <span>{user.nome}</span>
             <div className="biblioteca-search">
               <input
                 type="search"
@@ -197,8 +213,9 @@ function Biblioteca() {
                     key={item.id}
                     item={item}
                     onOpenReader={handleOpenReader}
-                    onToggleFavorite={toggleFavorite}
-                    onToggleCompleted={toggleCompleted}
+                    busy={pendingId !== null}
+                    onToggleFavorite={() => updateText(item, "favorito")}
+                    onToggleCompleted={() => updateText(item, "leitura")}
                     onRemove={removeText}
                   />
                 ))}

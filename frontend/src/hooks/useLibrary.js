@@ -17,9 +17,27 @@ export function useLibrary(mode) {
   const [documents, setDocuments] = useState([]);
   const removedIds = useRef(new Set());
   const [libraryError, setLibraryError] = useState("");
+function toLibraryItem({ id, titulo, dataAdicao, favorito, lido, temArquivo }) {
+  return {
+    id,
+    title: titulo,
+    progress: lido ? 100 : 0,
+    accent: CARD_ACCENTS[id % CARD_ACCENTS.length],
+    favorite: Boolean(favorito),
+    completed: Boolean(lido),
+    hasFile: Boolean(temArquivo),
+    updatedAt: dataAdicao,
+  };
+}
+
+export function useLibrary() {
+  const [texts, setTexts] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [pendingId, setPendingId] = useState(null);
   const [searchQuery, setSearchQuery] = useState("");
-  const [activeFilter, setActiveFilter] = useState("all"); // "all" | "favorites" | "completed"
-  const [sortBy, setSortBy] = useState("recent"); // "recent" | "progress" | "title"
+  const [activeFilter, setActiveFilter] = useState("all");
+  const [sortBy, setSortBy] = useState("recent");
 
   useEffect(() => {
     if (mode === "guest") saveStoredTexts(texts);
@@ -111,7 +129,8 @@ export function useLibrary(mode) {
           progress: nextCompleted ? 100 : Math.min(item.progress, 90),
         };
       })
-    );
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
   }, []);
 
   async function removeText(id) {
@@ -138,21 +157,42 @@ export function useLibrary(mode) {
     removedIds.current.add(id);
     setDocuments((current) => current.filter((item) => item.id !== id));
   }
-
-  const updateProgress = useCallback((id, progress) => {
-    setTexts((prev) =>
-      prev.map((item) =>
-        item.id === id
-          ? {
-              ...item,
-              progress,
-              completed: progress >= 100,
-              updatedAt: new Date().toISOString(),
-            }
-          : item
-      )
-    );
+  const addText = useCallback((data) => {
+    setTexts((previous) => [toLibraryItem(data), ...previous]);
   }, []);
+
+  async function updateText(item, field) {
+    const isFavorite = field === "favorito";
+    const active = isFavorite ? !item.favorite : !item.completed;
+    setPendingId(item.id);
+    setError("");
+    try {
+      await setTextState(item.id, field, active);
+      setTexts((previous) => previous.map((current) => current.id === item.id
+        ? { ...current, ...(isFavorite
+          ? { favorite: active }
+          : { completed: active, progress: active ? 100 : 0 }) }
+        : current));
+    } catch (error) {
+      setError(error.response?.data?.detail || "Não foi possível atualizar o texto.");
+    } finally {
+      setPendingId(null);
+    }
+  }
+
+  async function removeText(id) {
+    if (!window.confirm("Remover este documento da sua Biblioteca?")) return;
+    setPendingId(id);
+    setError("");
+    try {
+      await deleteText(id);
+      setTexts((previous) => previous.filter((item) => item.id !== id));
+    } catch (error) {
+      setError(error.response?.data?.detail || "Não foi possível remover o texto.");
+    } finally {
+      setPendingId(null);
+    }
+  }
 
   const filteredTexts = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
@@ -179,7 +219,9 @@ export function useLibrary(mode) {
   }, [mode, documents, texts, searchQuery, activeFilter, sortBy]);
 
   return {
-    texts,
+    loading,
+    error,
+    pendingId,
     filteredTexts,
     searchQuery,
     setSearchQuery,
@@ -201,6 +243,5 @@ export function useLibrary(mode) {
           progress: item.completed ? 0 : 100,
         }),
     removeText,
-    updateProgress,
   };
 }

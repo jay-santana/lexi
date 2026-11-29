@@ -40,6 +40,7 @@ CREATE TABLE IF NOT EXISTS documento (
     titulo VARCHAR(180) NOT NULL,
     conteudo_textual LONGTEXT NOT NULL,
     nome_arquivo_original VARCHAR(255) NULL,
+    arquivo_original MEDIUMBLOB NULL,
     formato_original ENUM('PDF', 'TXT', 'DIGITADO') NOT NULL,
     data_adicao DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     data_atualizacao DATETIME NULL,

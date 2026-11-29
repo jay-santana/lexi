@@ -11,32 +11,39 @@ function getFileExtension(fileName = "") {
 
 export function useFileUpload({ onTextImported, onFileImported }) {
   const [isDragging, setIsDragging] = useState(false);
-  const [feedback, setFeedback] = useState(null); // { type: "error" | "success", message: string }
+  const [feedback, setFeedback] = useState(null);
   const [isProcessing, setIsProcessing] = useState(false);
 
-  const validateFile = useCallback((file) => {
-    if (!file) {
-      return "Nenhum arquivo selecionado.";
-    }
+  function showError(message) {
+    setFeedback({ type: "error", message });
+    return false;
+  }
 
-    const ext = getFileExtension(file.name);
-    const validType =
-      ALLOWED_EXTENSIONS.includes(ext) ||
-      file.type === "text/plain" ||
-      file.type === "application/pdf";
+  async function submit(save) {
+    if (isProcessing) return false;
+    setIsProcessing(true);
+    setFeedback(null);
 
-    if (!validType) {
-      return "Formato inválido. Envie apenas arquivos .txt ou .pdf pesquisáveis.";
+    try {
+      const item = await save();
+      onTextImported(item);
+      setFeedback({ type: "success", message: `"${item.titulo}" foi adicionado à sua biblioteca.` });
+      return true;
+    } catch (error) {
+      return showError(error.response?.data?.detail || "Não foi possível confirmar o salvamento. Confira sua Biblioteca.");
+    } finally {
+      setIsProcessing(false);
     }
+  }
 
-    if (file.size > MAX_FILE_SIZE_BYTES) {
-      const sizeMb = (file.size / (1024 * 1024)).toFixed(1);
-      return `Arquivo muito grande (${sizeMb} MB). O limite máximo permitido é de 10 MB.`;
+  function processFile(file) {
+    if (!/\.(txt|pdf)$/i.test(file.name)) {
+      return showError("Formato inválido. Envie apenas arquivos .txt ou .pdf pesquisáveis.");
     }
-
-    if (file.size === 0) {
-      return "O arquivo selecionado está vazio.";
-    }
+    if (file.size > MAX_FILE_SIZE) return showError("O limite máximo é de 10 MB.");
+    if (file.size === 0) return showError("O arquivo selecionado está vazio.");
+    return submit(() => uploadFile(file));
+  }
 
     return null;
   }, []);
@@ -122,7 +129,7 @@ export function useFileUpload({ onTextImported, onFileImported }) {
     isDragging,
     setIsDragging,
     feedback,
-    clearFeedback,
+    clearFeedback: () => setFeedback(null),
     isProcessing,
     processFile,
     importPastedText,

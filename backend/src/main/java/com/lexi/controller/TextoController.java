@@ -1,9 +1,13 @@
 
 package com.lexi.controller;
 
+import java.nio.charset.StandardCharsets;
 import java.sql.SQLException;
 import java.util.List;
 
+import org.springframework.http.CacheControl;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -25,6 +29,7 @@ import com.lexi.dto.TextoLivreResponse;
 import com.lexi.dto.TextoResumoResponse;
 import com.lexi.dto.RenomearTextoRequest;
 import com.lexi.dto.EstadoDocumentoRequest;
+import com.lexi.model.FormatoDocumento;
 import com.lexi.service.TextoService;
 import com.lexi.service.ImportacaoDocumentoService;
 
@@ -73,7 +78,28 @@ public class TextoController {
         long usuario = exigirSessao(idUsuario);
         TextoLivreResponse salvo = importacao.importar(usuario, arquivo);
         return ResponseEntity.created(java.net.URI.create("/api/textos/" + salvo.id()))
-                .body(new TextoResumoResponse(salvo.id(), salvo.titulo(), salvo.dataAdicao()));
+                .body(new TextoResumoResponse(salvo.id(), salvo.titulo(), salvo.dataAdicao(), true));
+    }
+
+    @GetMapping("/{id}/arquivo")
+    public ResponseEntity<byte[]> baixarArquivo(
+            @SessionAttribute(value = AutenticacaoController.USUARIO_ID, required = false) Long idUsuario,
+            @PathVariable long id) throws SQLException {
+        var arquivo = importacao.buscarArquivoPorUsuario(exigirSessao(idUsuario), id)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Arquivo não encontrado na Biblioteca."));
+        MediaType tipo = arquivo.formato() == FormatoDocumento.PDF
+                ? MediaType.APPLICATION_PDF
+                : new MediaType("text", "plain", StandardCharsets.UTF_8);
+
+        // Envia o original como anexo e evita que o navegador armazene uma cópia em cache.
+        return ResponseEntity.ok()
+                .contentType(tipo)
+                .cacheControl(CacheControl.noStore())
+                .header("X-Content-Type-Options", "nosniff")
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
+                        .filename(arquivo.nome(), StandardCharsets.UTF_8).build().toString())
+                .body(arquivo.dados());
     }
 
     @GetMapping("/{id}")

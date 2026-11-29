@@ -4,6 +4,7 @@ package com.lexi.repository;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.io.StringReader;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.Connection;
@@ -18,6 +19,9 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
 import com.lexi.model.FormatoDocumento;
+import org.springframework.mock.web.MockMultipartFile;
+
+import com.lexi.service.ImportacaoDocumentoService;
 
 class TextoRepositoryTests {
 
@@ -56,6 +60,25 @@ class TextoRepositoryTests {
                     VALUES (1, 'Usuário 1'), (2, 'Usuário 2')
                     """);
         }
+    }
+
+    @Test
+    void deveGuardarArquivoOriginalEAbrirSomenteParaODono() throws Exception {
+        var importacao = new ImportacaoDocumentoService(repository);
+        byte[] original = "\uFEFFAção\r\n".getBytes(StandardCharsets.UTF_8);
+        var upload = new MockMultipartFile("arquivo", "Leitura.txt", "text/plain", original);
+
+        var documento = importacao.importar(USUARIO_1, upload);
+
+        assertEquals("Ação\r\n", documento.texto());
+        var arquivo = repository.buscarArquivoPorUsuario(USUARIO_1, documento.id()).orElseThrow();
+        assertEquals("Leitura.txt", arquivo.nome());
+        assertEquals(FormatoDocumento.TXT, arquivo.formato());
+        assertArrayEquals(original, arquivo.dados());
+        assertTrue(repository.buscarArquivoPorUsuario(USUARIO_2, documento.id()).isEmpty());
+
+        var digitado = repository.salvar(USUARIO_1, "Digitado", "Texto da Biblioteca");
+        assertTrue(repository.buscarArquivoPorUsuario(USUARIO_1, digitado.id()).isEmpty());
     }
 
     @Test

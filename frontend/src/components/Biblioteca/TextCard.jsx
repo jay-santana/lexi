@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { DocumentIcon, MoreVerticalIcon } from "../Icons/Icons";
+import { fileDownloadUrl } from "../../services/textService";
 import "./TextCard.css";
 
 function TextCard({
   item,
+  busy,
   onOpenReader,
   onToggleFavorite,
   onToggleCompleted,
@@ -36,6 +38,7 @@ function TextCard({
               <button
                 type="button"
                 role="menuitem"
+                disabled={busy}
                 className="text-card__dropdown-item"
                 onClick={() => {
                   onToggleFavorite(item);
@@ -47,6 +50,7 @@ function TextCard({
               <button
                 type="button"
                 role="menuitem"
+                disabled={busy}
                 className="text-card__dropdown-item"
                 onClick={() => {
                   onToggleCompleted(item);
@@ -58,6 +62,7 @@ function TextCard({
               <button
                 type="button"
                 role="menuitem"
+                disabled={busy}
                 className="text-card__dropdown-item text-card__dropdown-item--danger"
                 onClick={async () => {
                   // Fecha o menu e bloqueia outra exclusão enquanto aguarda a resposta.
@@ -78,6 +83,7 @@ function TextCard({
       </div>
 
       <h3 className="text-card__title">{item.title}</h3>
+      {item.hasFile && <a href={fileDownloadUrl(item.id)}>Baixar arquivo original</a>}
 
       <div className="text-card__progress-wrap">
         <span className="text-card__progress-label">{item.progress}% lido</span>

@@ -12,14 +12,7 @@ function AuthModal({ mode, onClose, onSwitchMode, onSuccess }) {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
-  const [infoMessage, setInfoMessage] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
-
-  useEffect(() => {
-    setError("");
-    setInfoMessage("");
-    setShowPassword(false);
-  }, [mode]);
 
   useEffect(() => {
     if (!mode) return undefined;
@@ -35,7 +28,6 @@ function AuthModal({ mode, onClose, onSwitchMode, onSuccess }) {
   const handleSubmit = async (event) => {
     event.preventDefault();
     setError("");
-    setInfoMessage("");
 
     if (!email.trim() || !email.includes("@")) {
       setError("Informe um endereço de e-mail válido.");
@@ -55,7 +47,7 @@ function AuthModal({ mode, onClose, onSwitchMode, onSuccess }) {
         setError("As senhas não coincidem. Verifique e tente novamente.");
         return;
       }
-    } else if (!password.trim()) {
+    } else if (!password) {
       setError("Informe sua senha para continuar.");
       return;
     }
@@ -67,8 +59,9 @@ function AuthModal({ mode, onClose, onSwitchMode, onSuccess }) {
         : await loginUser({ email: email.trim(), password });
 
       onSuccess?.(session);
-    } catch {
-      setError("Não foi possível concluir a autenticação. Tente novamente.");
+    } catch (error) {
+      setError(error.response?.data?.detail ||
+        "Não foi possível concluir a autenticação. Verifique se o backend está rodando.");
     } finally {
       setIsSubmitting(false);
     }
@@ -186,12 +179,6 @@ function AuthModal({ mode, onClose, onSwitchMode, onSuccess }) {
             </p>
           )}
 
-          {infoMessage && (
-            <p className="auth-modal__feedback auth-modal__feedback--info" role="status">
-              {infoMessage}
-            </p>
-          )}
-
           <button
             type="submit"
             className="auth-modal__submit"
@@ -211,26 +198,16 @@ function AuthModal({ mode, onClose, onSwitchMode, onSuccess }) {
         </form>
 
         <div className="auth-modal__footer">
-          {!isRegister && (
-            <button
-              type="button"
-              className="auth-modal__link"
-              onClick={() =>
-                setInfoMessage(
-                  "Se o e-mail informado estiver cadastrado, enviaremos instruções de recuperação."
-                )
-              }
-            >
-              Esqueceu a senha?
-            </button>
-          )}
-
           <p className="auth-modal__switch">
             {isRegister ? "Já tem uma conta?" : "Não tem uma conta?"}{" "}
             <button
               type="button"
               className="auth-modal__link"
-              onClick={() => onSwitchMode(isRegister ? "login" : "register")}
+              onClick={() => {
+                setError("");
+                setShowPassword(false);
+                onSwitchMode(isRegister ? "login" : "register");
+              }}
             >
               {isRegister ? "Entrar" : "Cadastre-se"}
             </button>

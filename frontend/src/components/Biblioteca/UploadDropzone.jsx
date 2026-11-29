@@ -116,6 +116,8 @@ function UploadDropzone({ onTextImported, onFileImported }) {
             type="text"
             className="upload-dropzone__paste-input"
             placeholder="Título do texto (opcional)"
+            maxLength={180}
+            disabled={isProcessing}
             value={pasteTitle}
             onChange={(e) => setPasteTitle(e.target.value)}
             aria-label="Título do texto colado"
@@ -124,6 +126,8 @@ function UploadDropzone({ onTextImported, onFileImported }) {
             className="upload-dropzone__paste-textarea"
             rows={4}
             placeholder="Cole ou digite seu texto aqui..."
+            maxLength={50000}
+            disabled={isProcessing}
             value={pasteContent}
             onChange={(e) => setPasteContent(e.target.value)}
             aria-label="Conteúdo do texto colado"

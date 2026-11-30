@@ -83,8 +83,8 @@ As imagens abaixo apresentam três telas principais do Lexi: a página inicial, 
 
 <p align="center">
   <img src="docs/images/inicial.png" alt="Página inicial do Lexi" width="32%">
-  <img src="docs/images/leitor.png" alt="Leitor de textos do Lexi" width="32%">
   <img src="docs/images/biblioteca.png" alt="Biblioteca pessoal do Lexi" width="32%">
+  <img src="docs/images/leitor.png" alt="Leitor de textos do Lexi" width="32%">
 </p>
 
 <p align="center">

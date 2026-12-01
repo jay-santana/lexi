@@ -91,6 +91,12 @@ As imagens abaixo apresentam três telas principais do Lexi: a página inicial, 
   <sub>Página inicial • Leitor • Biblioteca</sub>
 </p>
 
+## 3.2. Demonstração do sistema
+
+Assista ao vídeo para conhecer o funcionamento do Lexi, desde a autenticação até a inserção, consulta e gerenciamento de documentos na Biblioteca.
+
+[**▶ Clique aqui para assistir à demonstração do Lexi no YouTube.**](https://www.youtube.com/watch?v=OaDgFbRWhCs)
+
 ## 4. Operações CRUD da Biblioteca
 
 O gerenciamento de documentos utiliza as quatro operações fundamentais do CRUD:
